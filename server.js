@@ -2,6 +2,12 @@ const http = require("http");
 const fs = require("fs");
 const path = require("path");
 
+try {
+  process.loadEnvFile(path.join(__dirname, ".env"));
+} catch {
+  // .env is optional; env vars may be set in the shell instead
+}
+
 const PORT = Number(process.env.PORT || 5173);
 const ROOT = __dirname;
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
@@ -215,8 +221,11 @@ async function handleAnalyzeAudio(req, res) {
     }],
     generation_config: {
       temperature: 0.3,
-      max_output_tokens: 512,
-      response_mime_type: "application/json"
+      max_output_tokens: 2048,
+      response_mime_type: "application/json",
+      // gemini-2.5-flash spends the token budget on thinking by default,
+      // truncating the JSON output; disable it for this latency-sensitive path
+      thinking_config: { thinking_budget: 0 }
     }
   };
 
