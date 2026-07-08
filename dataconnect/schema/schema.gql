@@ -1,0 +1,36 @@
+type User @table {
+  username: String!
+  email: String!
+  avatarUrl: String
+  bio: String
+}
+
+type Project @table {
+  title: String!
+  owner: User!
+  description: String
+  createdAt: Timestamp
+}
+
+type Task @table {
+  title: String!
+  status: String!
+  project: Project!
+  description: String
+  dueDate: Date
+  priority: Int
+  assignee: User
+}
+
+type Comment @table {
+  content: String!
+  task: Task!
+  user: User!
+  createdAt: Timestamp
+}
+
+type ProjectMember @table {
+  project: Project!
+  user: User!
+  role: String
+}

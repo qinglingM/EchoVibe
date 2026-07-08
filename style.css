@@ -1,0 +1,1189 @@
+/* ==========================================================================
+   EchoVibe (境音) - Premium Design System (Liquid Glass Spec)
+   ========================================================================== */
+
+/* 1. Global Reset & Variables */
+:root {
+  /* Colors */
+  --bg-dark: #07080a;
+  --bg-deep: #0e1014;
+  --text-primary: #ffffff;
+  --text-secondary: rgba(255, 255, 255, 0.6);
+  --text-muted: rgba(255, 255, 255, 0.35);
+  --accent-cyan: #06b6d4;
+  --accent-amber: #f59e0b;
+  --accent-pink: #ec4899;
+
+  /* Dynamic Fluid Glass Properties (Updated by JS) */
+  --glass-blur: 70px;
+  --glass-bg: rgba(255, 255, 255, 0.03);
+  --glass-border: rgba(255, 255, 255, 0.12);
+  --glass-scale: 1;
+  --glass-glow: 0px 30px 80px rgba(0, 0, 0, 0.6);
+
+  /* Dynamic Blobs Properties (Defaults match IDLE JSON payload) */
+  --blob-c1: #4A5568;
+  --blob-c2: #718096;
+  --blob-c3: #1e2229;
+  --blob-speed: 26.7s;
+  --blob-opacity: 0.35;
+
+  /* Haptic Ring Custom Properties */
+  --haptic-color: rgba(255, 255, 255, 0.15);
+  --haptic-speed: 2s;
+  --haptic-pulse-scale: 1;
+
+  /* Fonts */
+  --font-sans: 'Outfit', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body, html {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-dark);
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* 2. Full-Screen Container */
+.app-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at center, #13161c 0%, var(--bg-dark) 100%);
+  transition: background 1.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+/* 3. Status Bar */
+.status-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 54px;
+  padding: 0 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 100;
+  pointer-events: none;
+}
+
+/* GPS Location Indicator */
+.status-location {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  pointer-events: auto;
+  cursor: pointer;
+  padding: 6px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  transition: all 0.3s;
+}
+
+.status-location:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+
+.icon-gps {
+  color: var(--accent-cyan);
+  filter: drop-shadow(0 0 4px var(--accent-cyan));
+}
+
+.gps-pulse {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background-color: var(--accent-cyan);
+  border-radius: 50%;
+  position: relative;
+}
+
+.gps-pulse::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--accent-cyan);
+  border-radius: 50%;
+  animation: gpsPulse 2s infinite ease-out;
+}
+
+@keyframes gpsPulse {
+  0% { transform: scale(0.5); opacity: 1; }
+  100% { transform: scale(2.2); opacity: 0; }
+}
+
+/* Mic Active Dot Indicator */
+.system-mic {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.02);
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.mic-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #10b981; /* Default Live green */
+  border-radius: 50%;
+  box-shadow: 0 0 8px #10b981;
+  animation: micPulse 1.8s infinite ease-in-out;
+}
+
+.mic-text {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+}
+
+@keyframes micPulse {
+  0%, 100% { transform: scale(1); opacity: 0.6; }
+  50% { transform: scale(1.3); opacity: 1; box-shadow: 0 0 12px #10b981; }
+}
+
+/* Battery Indicator */
+.status-battery {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.battery-icon-container {
+  display: flex;
+  align-items: center;
+}
+
+.battery-body {
+  width: 22px;
+  height: 12px;
+  border: 1px solid var(--text-secondary);
+  border-radius: 3px;
+  padding: 1px;
+}
+
+.battery-level {
+  height: 100%;
+  background-color: #10b981;
+  border-radius: 1px;
+  transition: width 0.5s, background-color 0.5s;
+}
+
+.battery-cap {
+  width: 2px;
+  height: 4px;
+  background-color: var(--text-secondary);
+  border-top-right-radius: 1px;
+  border-bottom-right-radius: 1px;
+}
+
+/* 4. Fluid Colors Background (Behind Glass) */
+.fluid-background-container {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.blob {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: var(--blob-opacity);
+  transition: background-color 1.2s ease, opacity 1.2s ease;
+}
+
+/* Primary Blob */
+.blob-primary {
+  width: 45vw;
+  height: 45vw;
+  background-color: var(--blob-c1);
+  top: 15%;
+  left: 10%;
+  animation: floatPrimary var(--blob-speed) infinite ease-in-out alternate;
+}
+
+/* Secondary Blob */
+.blob-secondary {
+  width: 40vw;
+  height: 40vw;
+  background-color: var(--blob-c2);
+  bottom: 15%;
+  right: 10%;
+  animation: floatSecondary calc(var(--blob-speed) * 0.8) infinite ease-in-out alternate;
+}
+
+/* Tertiary Blob (derives color from --blob-c3 for depth) */
+.blob-tertiary {
+  width: 35vw;
+  height: 35vw;
+  background-color: var(--blob-c3);
+  top: 40%;
+  left: 45%;
+  animation: floatTertiary calc(var(--blob-speed) * 1.2) infinite ease-in-out alternate;
+}
+
+@keyframes floatPrimary {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(8%, 12%) scale(1.15); }
+  100% { transform: translate(-5%, -5%) scale(0.9); }
+}
+
+@keyframes floatSecondary {
+  0% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-10%, -8%) scale(0.85); }
+  100% { transform: translate(5%, 10%) scale(1.1); }
+}
+
+@keyframes floatTertiary {
+  0% { transform: translate(0, 0) scale(0.9); }
+  50% { transform: translate(12%, -15%) scale(1.2); }
+  100% { transform: translate(-8%, 5%) scale(1); }
+}
+
+/* 5. Radar Workspace Layout */
+.radar-workspace {
+  flex-grow: 1;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  width: 100%;
+}
+
+/* Z-axis Haptic Ripple Circles */
+.haptic-wave-container {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 2;
+  pointer-events: none;
+  transform: scale(var(--haptic-pulse-scale));
+  transition: transform 0.1s linear;
+}
+
+.haptic-ring {
+  position: absolute;
+  width: 320px;
+  height: 320px;
+  border-radius: 50%;
+  border: 1px solid var(--haptic-color);
+  opacity: 0;
+  transform: scale(1);
+}
+
+/* Haptic Ripple Animating Class (Active in AMBIENT & ALERT) */
+.haptic-active .haptic-ring {
+  animation: rippleRing var(--haptic-speed) infinite cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+
+.haptic-active #hapticRing1 { animation-delay: 0s; }
+.haptic-active #hapticRing2 { animation-delay: calc(var(--haptic-speed) / 3); }
+.haptic-active #hapticRing3 { animation-delay: calc(var(--haptic-speed) / 3 * 2); }
+
+@keyframes rippleRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+    border-width: 1.5px;
+  }
+  50% {
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+    border-width: 0.5px;
+  }
+}
+
+/* 6. Liquid Glass Lens Container */
+.glass-lens-wrapper {
+  z-index: 5;
+  position: relative;
+  perspective: 1000px;
+  filter: drop-shadow(var(--glass-glow));
+  transition: filter 0.8s ease;
+}
+
+.glass-lens {
+  position: relative;
+  width: 320px;
+  height: 320px;
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+  border-radius: 60% 40% 60% 40% / 40% 60% 40% 60%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  transform: scale(var(--glass-scale));
+  transition: border-radius 1.2s cubic-bezier(0.25, 0.8, 0.25, 1),
+              background 0.8s ease,
+              border-color 0.8s ease,
+              backdrop-filter 0.8s ease,
+              -webkit-backdrop-filter 0.8s ease,
+              transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  animation: morphLens 18s infinite ease-in-out alternate;
+  overflow: hidden;
+}
+
+@keyframes morphLens {
+  0% { border-radius: 60% 40% 60% 40% / 40% 60% 40% 60%; }
+  33% { border-radius: 50% 50% 62% 38% / 45% 55% 45% 55%; }
+  66% { border-radius: 43% 57% 40% 60% / 55% 40% 60% 45%; }
+  100% { border-radius: 58% 42% 55% 45% / 42% 58% 42% 58%; }
+}
+
+/* Specular Glare Overlay for Glassmorphism Depth */
+.specular-glare {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 40%, rgba(0, 0, 0, 0) 60%, rgba(255, 255, 255, 0.01) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Specular Inner Rim Light */
+.glass-lens::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  right: 1px;
+  bottom: 1px;
+  border-radius: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Lens Inside Texts */
+.lens-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+
+.sound-state-tag {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 4px 10px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  transition: all 0.5s ease;
+}
+
+.main-sentiment {
+  font-size: 34px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  margin-bottom: 8px;
+  line-height: 1.1;
+  background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.8) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  transition: all 0.5s ease;
+}
+
+.sub-description {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-secondary);
+  max-width: 200px;
+  line-height: 1.4;
+  margin-bottom: 24px;
+  transition: all 0.5s ease;
+}
+
+/* Micro Waveform Visualizer inside lens */
+.micro-waveform {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 24px;
+}
+
+.micro-waveform .bar {
+  width: 2.5px;
+  height: 3px;
+  background-color: var(--text-secondary);
+  border-radius: 2px;
+  transition: background-color 0.5s, height 0.1s linear;
+}
+
+/* Bar Individual Keyframes (controlled in JS, fallback here) */
+.bar-active .bar {
+  animation: danceBar 1s ease-in-out infinite alternate;
+}
+
+.bar-active .bar:nth-child(1) { height: 18px; animation-delay: 0.1s; }
+.bar-active .bar:nth-child(2) { height: 10px; animation-delay: 0.3s; }
+.bar-active .bar:nth-child(3) { height: 22px; animation-delay: 0.5s; }
+.bar-active .bar:nth-child(4) { height: 14px; animation-delay: 0.2s; }
+.bar-active .bar:nth-child(5) { height: 20px; animation-delay: 0.4s; }
+.bar-active .bar:nth-child(6) { height: 8px; animation-delay: 0.6s; }
+.bar-active .bar:nth-child(7) { height: 16px; animation-delay: 0.1s; }
+.bar-active .bar:nth-child(8) { height: 11px; animation-delay: 0.3s; }
+
+@keyframes danceBar {
+  0% { transform: scaleY(0.3); }
+  100% { transform: scaleY(1); }
+}
+
+/* 7. Emergency Alert Pop-Up Card */
+.alert-warning-card {
+  position: absolute;
+  top: 15%;
+  left: 50%;
+  transform: translate(-50%, -50px) scale(0.9);
+  opacity: 0;
+  width: 90%;
+  max-width: 380px;
+  z-index: 20;
+  pointer-events: none;
+  transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.alert-warning-card.active {
+  transform: translate(-50%, 0) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.alert-card-inner {
+  display: flex;
+  gap: 16px;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(25px) saturate(140%);
+  -webkit-backdrop-filter: blur(25px) saturate(140%);
+  border-radius: 20px;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.alert-icon-pulse {
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: pulseIcon 1s infinite alternate;
+}
+
+@keyframes pulseIcon {
+  0% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(239, 68, 68, 0.2)); }
+  100% { transform: scale(1.2); filter: drop-shadow(0 0 10px rgba(239, 68, 68, 0.8)); }
+}
+
+.alert-text-content {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.alert-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: #f97316;
+  letter-spacing: 0.15em;
+  margin-bottom: 2px;
+}
+
+.alert-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #fff;
+  margin-bottom: 4px;
+}
+
+.alert-subtitle {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.85);
+  line-height: 1.3;
+}
+
+/* 8. Permission Blocked Lock Screen */
+.permission-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 6, 8, 0.8);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+  padding: 30px;
+}
+
+.permission-overlay.active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.lock-card {
+  max-width: 320px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 32px 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 28px;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.4);
+}
+
+.lock-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--text-secondary);
+  margin-bottom: 24px;
+}
+
+.lock-card h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.lock-card p {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 28px;
+}
+
+.btn-recovery {
+  width: 100%;
+  padding: 14px;
+  background: #ffffff;
+  color: #000;
+  border: none;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.btn-recovery:active {
+  transform: scale(0.97);
+  opacity: 0.9;
+}
+
+/* 9. Navigation (Bottom Tabs) */
+.bottom-nav {
+  position: absolute;
+  bottom: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(25px);
+  -webkit-backdrop-filter: blur(25px);
+  padding: 6px;
+  border-radius: 32px;
+  z-index: 80;
+  width: auto;
+  min-width: 260px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.nav-tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  border-radius: 26px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.nav-tab.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.tab-icon {
+  transition: transform 0.3s;
+}
+
+.nav-tab.active .tab-icon {
+  transform: scale(1.15);
+}
+
+/* 10. Journal Mock Gallery Drawer */
+.journal-drawer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #08090c;
+  z-index: 70;
+  transform: translateY(100%);
+  transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+  padding: 80px 24px 100px;
+  overflow-y: auto;
+}
+
+.journal-drawer.open {
+  transform: translateY(0);
+}
+
+.journal-header {
+  margin-bottom: 28px;
+}
+
+.journal-header h2 {
+  font-size: 26px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.journal-header p {
+  font-size: 12px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+}
+
+.journal-gallery {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media(min-width: 480px) {
+  .journal-gallery {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.journal-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: 20px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.journal-media-placeholder {
+  height: 160px;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.color-amber-pink {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.4) 0%, rgba(236, 72, 153, 0.4) 100%);
+}
+
+.color-blue-cyan {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.4) 0%, rgba(6, 182, 212, 0.4) 100%);
+}
+
+.play-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(5px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.play-btn::after {
+  content: '';
+  width: 0;
+  height: 0;
+  border-top: 6px fill transparent;
+  border-bottom: 6px fill transparent;
+  border-left: 10px solid #fff;
+  margin-left: 3px;
+}
+
+.play-btn:hover {
+  transform: scale(1.1);
+}
+
+.journal-info {
+  padding: 16px;
+}
+
+.j-date {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-right: 12px;
+}
+
+.j-loc {
+  font-size: 11px;
+  color: var(--accent-cyan);
+}
+
+.j-prompt {
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  margin-top: 8px;
+  font-style: italic;
+}
+
+/* 11. Testing Control Panel Dashboard */
+.control-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 360px;
+  background: rgba(10, 11, 14, 0.88);
+  border-left: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  z-index: 1000;
+  display: flex;
+  flex-direction: row;
+  transform: translateX(0);
+  transition: transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1);
+  box-shadow: -20px 0 50px rgba(0, 0, 0, 0.5);
+}
+
+.control-panel.closed {
+  transform: translateX(calc(100% - 32px));
+}
+
+/* Drawer Toggle Handle */
+.panel-toggle {
+  width: 32px;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: background 0.3s;
+}
+
+.panel-toggle:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.handle-arrow {
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid var(--text-secondary);
+  border-left: 2px solid var(--text-secondary);
+  transform: rotate(-45deg);
+  margin-bottom: 20px;
+  transition: transform 0.5s;
+}
+
+.closed .handle-arrow {
+  transform: rotate(135deg);
+}
+
+.panel-title-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+/* Content Pane inside Panel */
+.panel-content {
+  flex-grow: 1;
+  height: 100%;
+  padding: 30px 24px;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.panel-content h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  background: linear-gradient(135deg, #fff 0%, var(--text-secondary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.panel-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+
+.control-section {
+  margin-bottom: 28px;
+}
+
+.control-section h3 {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  margin-bottom: 12px;
+}
+
+/* Button Groups */
+.btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.btn-state {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s;
+}
+
+.btn-state:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.btn-state .indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+}
+
+.btn-state.state-idle.active {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.btn-state.state-idle.active .indicator {
+  background-color: #e2e8f0;
+  box-shadow: 0 0 6px #e2e8f0;
+}
+
+.btn-state.state-ambient.active {
+  background: rgba(6, 182, 212, 0.08);
+  border-color: rgba(6, 182, 212, 0.3);
+  color: #06b6d4;
+}
+.btn-state.state-ambient.active .indicator {
+  background-color: #06b6d4;
+  box-shadow: 0 0 8px #06b6d4;
+}
+
+.btn-state.state-alert.active {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.3);
+  color: #ef4444;
+}
+.btn-state.state-alert.active .indicator {
+  background-color: #ef4444;
+  box-shadow: 0 0 8px #ef4444;
+}
+
+/* Toggles & Checkboxes */
+.toggle-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toggle-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.toggle-item input {
+  display: none;
+}
+
+.switch {
+  width: 40px;
+  height: 20px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  position: relative;
+  transition: background-color 0.3s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  background-color: #fff;
+  border-radius: 50%;
+  transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.toggle-item input:checked + .switch {
+  background-color: #10b981;
+}
+
+.toggle-item input:checked + .switch::after {
+  transform: translateX(20px);
+}
+
+/* JSON Code Inspector */
+.json-inspector {
+  background: #020203;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 12px;
+  padding: 14px;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #a7b5c9;
+  max-height: 180px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+}
+
+/* Monitor Panel */
+.monitor-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.01);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+  padding: 14px;
+  border-radius: 12px;
+}
+
+.mon-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mon-item .label {
+  font-size: 9.5px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+}
+
+.mon-item .value {
+  font-size: 12px;
+  font-family: 'Courier New', Courier, monospace;
+  color: var(--text-secondary);
+}
+
+/* 12. Responsive Adjustments for Mobile Layouts */
+@media(max-height: 700px) {
+  .glass-lens {
+    width: 270px;
+    height: 270px;
+    padding: 30px;
+  }
+  .main-sentiment {
+    font-size: 28px;
+  }
+  .sub-description {
+    font-size: 12.5px;
+    margin-bottom: 16px;
+  }
+}
+
+/* 13. LIVE Mode Section Styles */
+.live-section {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 16px;
+}
+
+.live-toggle .switch {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+.live-toggle input:checked + .switch {
+  background: #10b981 !important;
+}
+
+.live-status {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+  opacity: 0.5;
+  transition: opacity 0.3s ease;
+}
+
+.live-status.active {
+  opacity: 1;
+}
+
+.live-stat {
+  background: rgba(255, 255, 255, 0.03);
+  padding: 8px;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.live-stat .label {
+  display: block;
+  font-size: 10px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.live-value {
+  font-size: 13px !important;
+  font-weight: 600;
+  font-family: 'Outfit', sans-serif;
+  color: var(--accent-cyan) !important;
+}
+
+/* 手动按钮在 LIVE 模式下的禁用态 */
+.btn-state.disabled {
+  opacity: 0.25;
+  pointer-events: none;
+  filter: grayscale(1);
+}
+
+/* LIVE 模式指示器动画 */
+.live-pulse {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  background: #10b981;
+  border-radius: 50%;
+  margin-right: 6px;
+  animation: livePulse 1.5s infinite ease-in-out;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.8); }
+}
+
+/* 14. Quota Warning Glass Banner */
+.quota-warning {
+  display: none;
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  color: #fbbf24;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-size: 12px;
+  text-align: center;
+  margin: 12px 20px 0;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  z-index: 99;
+  position: relative;
+  animation: slideWarningDown 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.quota-warning.active {
+  display: block;
+}
+
+@keyframes slideWarningDown {
+  from { transform: translateY(-20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

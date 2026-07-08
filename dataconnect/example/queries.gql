@@ -1,0 +1,36 @@
+mutation CreateUser($username: String!, $email: String!, $avatarUrl: String, $bio: String) @auth(level: PUBLIC) {
+  user_insert(data: {
+    username: $username,
+    email: $email,
+    avatarUrl: $avatarUrl,
+    bio: $bio
+  })
+}
+
+mutation CreateTask($title: String!, $status: String!, $projectId: UUID!, $description: String, $dueDate: Date, $priority: Int, $assigneeId: UUID) @auth(level: USER) {
+  task_insert(data: {
+    title: $title,
+    status: $status,
+    projectId: $projectId,
+    description: $description,
+    dueDate: $dueDate,
+    priority: $priority,
+    assigneeId: $assigneeId
+  })
+}
+
+mutation UpdateTaskStatus($id: UUID!, $status: String!) @auth(level: USER) {
+  task_update(id: $id, data: { status: $status })
+}
+
+query GetProjectTasks($projectId: UUID!) @auth(level: USER) {
+  tasks(where: { projectId: { eq: $projectId } }) {
+    id
+    title
+    status
+    dueDate
+    assignee {
+      username
+    }
+  }
+}
