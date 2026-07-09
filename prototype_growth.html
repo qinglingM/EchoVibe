@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EchoVibe - 3D 情绪花朵生长原型</title>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #07080a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+    .ui-overlay {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .ui-overlay h1 {
+      font-size: 24px;
+      font-weight: 300;
+      margin: 0 0 8px 0;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.6) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .ui-overlay p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+      margin: 0;
+      letter-spacing: 1px;
+    }
+    .controls {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 16px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 12px 28px;
+      border-radius: 30px;
+      font-size: 14px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: scale(1.05);
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    /* 辅助线指示 */
+    .status-tag {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      z-index: 10;
+      font-size: 11px;
+      font-family: monospace;
+      color: #06b6d4;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.05);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div class="ui-overlay">
+    <h1>Procedural Synesthesia Flower</h1>
+    <p>方案一：3D 着色器程序化生长原型 (Three.js & GLSL)</p>
+  </div>
+
+  <div class="status-tag" id="status">STATUS: SEED STATE</div>
+
+  <div class="controls">
+    <button id="btn-trigger">触发绽放生长 (Growth)</button>
+    <button id="btn-reset">收缩复原 (Reset)</button>
+  </div>
+
+  <script>
+    // GLSL Vertex Shader
+    const vertexShader = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position, 1.0);
+      }
+    `;
+
+    // GLSL Fragment Shader: Generates an organic translucent flower-like energy shape
+    const fragmentShader = `
+      uniform float uTime;
+      uniform float uGrowth; // 0.0 to 1.0
+      uniform vec2 uResolution;
+      varying vec2 vUv;
+
+      // 简单的伪随机噪声
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      // 二维噪声函数用于模拟流体有机质感
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        vec2 u = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+                   mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+      }
+
+      // 分形噪波
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        vec2 shift = vec2(100.0);
+        // Rotate to reduce axial bias
+        mat2 rot = mat2(cos(0.5), sin(0.5), -sin(0.5), cos(0.50));
+        for (int i = 0; i < 4; ++i) {
+          v += a * noise(p);
+          p = rot * p * 2.0 + shift;
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        // 修正宽高比
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
+
+        // 极坐标转换
+        float r = length(uv);
+        float theta = atan(uv.y, uv.x);
+
+        // 基础参数定义
+        float baseRadius = 0.24 * uGrowth; // 随生长参数变化
+        
+        // 1. 模拟花瓣边界（利用 sine 波函数制造不对称花瓣）
+        float petalFactor = sin(theta * 5.0 - uTime * 0.4) * 0.05 * uGrowth;
+        // 2. 加入 FBM 有机噪声，制造液体膜、半透明细胞质的凹凸感
+        float n = fbm(uv * 4.0 - vec2(0.0, uTime * 0.2)) * 0.06 * uGrowth;
+        
+        // 合并边界限制
+        float border = baseRadius + petalFactor + n;
+
+        // 生成核心的单体抽象花瓣
+        // smoothstep 产生柔和毛玻璃羽化边缘 (Ethereal Soft Glow)
+        float glowRadius = 0.08 + (1.0 - uGrowth) * 0.12; // 绽放前模糊度高
+        float f = smoothstep(border + glowRadius, border - glowRadius, r);
+
+        // 3. 构建多层次透明膜材质
+        // 渐变核心光晕 (Glowing Inner Light)
+        float innerGlow = smoothstep(baseRadius * 0.6, 0.0, r) * 0.8 * uGrowth;
+        
+        // 组合形状蒙版
+        float finalMask = clamp(f + innerGlow, 0.0, 1.0);
+
+        // 4. 配色方案：暖调琥珀与粉色渐变交织
+        vec3 colorInner = vec3(0.96, 0.72, 0.66); // 暖桃粉色
+        vec3 colorOuter = vec3(0.52, 0.23, 0.96); // 紫色光边
+        vec3 colorCenter = vec3(1.0, 0.9, 0.7);   // 中心耀眼暖光
+        
+        // 随半径产生色彩混合
+        vec3 col = mix(colorOuter, colorInner, smoothstep(border, 0.0, r));
+        col = mix(col, colorCenter, innerGlow);
+
+        // 深色背景，还原 EchoVibe 主色调
+        vec3 bg = vec3(0.03, 0.035, 0.04) * (1.0 - length(uv) * 0.8);
+        
+        // 与背景进行半透明混合
+        vec4 finalColor = vec4(mix(bg, col, finalMask * 0.8), 1.0);
+
+        // 增加微小的发光尘埃粒子 (Subtle Floating Particles)
+        float particleStrength = 0.0;
+        for (int i = 0; i < 6; i++) {
+          vec2 pPos = vec2(
+            sin(float(i) * 1.5 + uTime * 0.2) * 0.25,
+            cos(float(i) * 2.3 + uTime * 0.3) * 0.25
+          );
+          float dist = length(uv - pPos);
+          // 粒子只在花朵完全长大后显现较强
+          particleStrength += smoothstep(0.006, 0.0, dist) * 0.4 * uGrowth;
+        }
+        finalColor.rgb += vec3(1.0, 0.95, 0.8) * particleStrength;
+
+        gl_FragColor = finalColor;
+      }
+    `;
+
+    // Initialize Three.js Scene
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+
+    // Uniforms structure
+    const uniforms = {
+      uTime: { value: 0.0 },
+      uGrowth: { value: 0.0 }, // Controlled by GSAP
+      uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+    };
+
+    // Full screen quad plane
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: vertexShader,
+      fragmentShader: fragmentShader,
+      uniforms: uniforms,
+      depthWrite: false,
+      depthTest: false
+    });
+    
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    // Animation Loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      uniforms.uTime.value = clock.getElapsedTime();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Handle resize
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+    });
+
+    // Control and Animation Events
+    const statusEl = document.getElementById('status');
+    const growthParams = { val: 0.0 };
+
+    function updateGrowth() {
+      uniforms.uGrowth.value = growthParams.val;
+      if (growthParams.val > 0.95) {
+        statusEl.innerText = "STATUS: FULLY BLOOMED";
+        statusEl.style.color = "#ec4899";
+        statusEl.style.borderColor = "rgba(236, 72, 153, 0.3)";
+      } else if (growthParams.val < 0.05) {
+        statusEl.innerText = "STATUS: SEED STATE";
+        statusEl.style.color = "#06b6d4";
+        statusEl.style.borderColor = "rgba(6, 182, 212, 0.3)";
+      } else {
+        statusEl.innerText = "STATUS: GROWING (" + Math.round(growthParams.val * 100) + "%)";
+        statusEl.style.color = "#f59e0b";
+        statusEl.style.borderColor = "rgba(245, 158, 11, 0.3)";
+      }
+    }
+
+    // GSAP tween for organic growth (smooth ease transition)
+    document.getElementById('btn-trigger').addEventListener('click', () => {
+      gsap.to(growthParams, {
+        val: 1.0,
+        duration: 3.5, // 3.5秒绽放
+        ease: "power2.out",
+        onUpdate: updateGrowth
+      });
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      gsap.to(growthParams, {
+        val: 0.0,
+        duration: 2.0, // 2秒收缩
+        ease: "power2.inOut",
+        onUpdate: updateGrowth
+      });
+    });
+
+    // Initial Trigger on load after 500ms
+    setTimeout(() => {
+      gsap.to(growthParams, {
+        val: 0.8,
+        duration: 2.5,
+        ease: "power2.out",
+        onUpdate: updateGrowth
+      });
+    }, 500);
+
+  </script>
+</body>
+</html>

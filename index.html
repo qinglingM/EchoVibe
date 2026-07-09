@@ -8,7 +8,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260709-0047">
+  <link rel="stylesheet" href="style.css?v=20260710-0016">
+  <!-- Three.js + GSAP for plant growth animation -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
 </head>
 <body class="theme-dark">
   <!-- 全屏应用容器 -->
@@ -62,6 +65,9 @@
         <div class="haptic-ring" id="hapticRing3"></div>
       </div>
 
+      <!-- 情绪粒子层 (Emotion Particles) - density 驱动数量，intimacy 驱动分布 -->
+      <canvas class="particle-canvas" id="particleCanvas"></canvas>
+
       <!-- 核心中央流体玻璃视窗 (Liquid Glass Lens) -->
       <div class="glass-lens-wrapper" id="glassLensWrapper">
         <div class="glass-lens" id="glassLens">
@@ -73,6 +79,9 @@
             <div class="sound-state-tag" id="soundStateTag">IDLE</div>
             <h1 class="main-sentiment" id="soundSentiment">CALM ROOM</h1>
             <p class="sub-description" id="soundDescription">Normal ambient white noise detected.</p>
+
+            <!-- 情绪天气关键词 (Mood Keywords) -->
+            <div class="mood-keywords" id="moodKeywords"></div>
 
             <!-- 极简实时频率条 (Micro Waveform Animation) -->
             <div class="micro-waveform" id="microWaveform">
@@ -278,6 +287,15 @@
         <h3>Gemini API 响应契约 (JSON)</h3>
         <pre class="json-inspector"><code id="jsonCode">{
   "timestamp": 1715123456,
+  "sound_identity": {
+    "sound_label": "quiet room",
+    "sound_category": "ambient",
+    "confidence": 0.8
+  },
+  "state": {
+    "state_code": "IDLE",
+    "attention_level": "LOW"
+  },
   "state_code": "IDLE",
   "haptic_profile": {
     "pattern_id": "P_NONE",
@@ -285,14 +303,44 @@
     "interval_ms": 0
   },
   "visual_profile": {
-    "primary_hex": "#CCCCCC",
-    "secondary_hex": "#E6E6E6",
-    "blur_radius_px": 50,
-    "animation_speed_multiplier": 0.4
+    "color": {
+      "temperature": "cool",
+      "primary_hex": "#4A5568",
+      "secondary_hex": "#718096",
+      "accent_hex": "#A7B0C2",
+      "palette": ["#4A5568", "#718096", "#A7B0C2", "#1E2229"]
+    },
+    "material": {
+      "style_id": "soft_warm_glow",
+      "transparency": 0.9,
+      "blur_radius": 70,
+      "texture": "soft_translucent_silk",
+      "edge_quality": "rounded_soft",
+      "surface": "liquid_glass_diffusion"
+    },
+    "shape": {
+      "shape_family": ["flow", "mist"],
+      "shape_complexity": 0.2,
+      "symmetry": 0.5,
+      "center_of_mass": "center",
+      "expansion_level": 0.2,
+      "random_seed": 48372
+    },
+    "motion": {
+      "speed": 0.25,
+      "movement": "slow_gentle_pulse",
+      "flow_direction": "inward_outward",
+      "pulse_intensity": 0.1
+    }
   },
-  "journal_metadata": {
+  "generation": {
+    "style_lock": "soft_warm_glow",
+    "visual_prompt": "Create an abstract emotional visualization of sound..."
+  },
+  "journal": {
     "should_record": false,
-    "vibe_prompt": ""
+    "title": null,
+    "description": null
   }
 }</code></pre>
       </section>
@@ -332,10 +380,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
 
   <!-- EchoVibe 模块 (按依赖顺序) -->
-  <script src="config.js?v=20260709-0047"></script>
-  <script src="mic.js?v=20260709-0047"></script>
-  <script src="gemini.js?v=20260709-0047"></script>
-  <script src="storage.js?v=20260709-0047"></script>
-  <script src="app.js?v=20260709-0047"></script>
+  <script src="config.js?v=20260709-2310"></script>
+  <script src="mic.js?v=20260709-2310"></script>
+  <script src="gemini.js?v=20260710-0016"></script>
+  <script src="storage.js?v=20260710-0016"></script>
+  <script src="growthRenderer.js?v=20260710-0016"></script>
+  <script src="app.js?v=20260710-0016"></script>
 </body>
 </html>

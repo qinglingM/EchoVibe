@@ -19,6 +19,14 @@ const MOCK_RESPONSES = {
       blur_radius_px: 70,
       animation_speed_multiplier: 0.6
     },
+    emotional_profile: {
+      warmth: 0.3,
+      energy: 0.08,
+      softness: 0.7,
+      intimacy: 0.5,
+      density: 0.1,
+      mood_keywords: ["calm", "still", "cool"]
+    },
     journal_metadata: {
       should_record: false,
       vibe_prompt: "null"
@@ -38,6 +46,14 @@ const MOCK_RESPONSES = {
       blur_radius_px: 60,
       animation_speed_multiplier: 0.8
     },
+    emotional_profile: {
+      warmth: 0.85,
+      energy: 0.45,
+      softness: 0.75,
+      intimacy: 0.6,
+      density: 0.4,
+      mood_keywords: ["warm", "cozy", "gentle"]
+    },
     journal_metadata: {
       should_record: true,
       vibe_prompt: "A warm, translucent amber fluid gently swirling inside a frosted glass sphere, soft golden hour lighting, cozy and elegant Parisian cafe aesthetic."
@@ -56,6 +72,14 @@ const MOCK_RESPONSES = {
       secondary_hex: "#8A0404",
       blur_radius_px: 30,
       animation_speed_multiplier: 4.5
+    },
+    emotional_profile: {
+      warmth: 0.1,
+      energy: 0.95,
+      softness: 0.05,
+      intimacy: 0.3,
+      density: 0.8,
+      mood_keywords: ["urgent", "sharp", "loud"]
     },
     journal_metadata: {
       should_record: true,
@@ -77,6 +101,169 @@ function clamp01(value) {
   const number = Number(value);
   if (!Number.isFinite(number)) return 0;
   return Math.max(0, Math.min(1, number));
+}
+
+function clampNumber(value, min, max, fallback) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(min, Math.min(max, number));
+}
+
+function getVisualPalette(visual = {}) {
+  const palette = visual.color?.palette || visual.palette;
+  if (Array.isArray(palette) && palette.length >= 4) return palette;
+  return [
+    visual.color?.primary_hex || visual.primary_hex || "#06B6D4",
+    visual.color?.secondary_hex || visual.secondary_hex || "#3B82F6",
+    visual.color?.accent_hex || "#EC4899",
+    "#7C3AED"
+  ];
+}
+
+function getVisualPrimary(visual = {}) {
+  return visual.color?.primary_hex || visual.primary_hex || getVisualPalette(visual)[0];
+}
+
+function getVisualSecondary(visual = {}) {
+  return visual.color?.secondary_hex || visual.secondary_hex || getVisualPalette(visual)[1];
+}
+
+function getVisualBlur(visual = {}) {
+  return clampNumber(visual.material?.blur_radius ?? visual.blur_radius_px, 20, 80, 50);
+}
+
+function getVisualSpeed(visual = {}) {
+  return clampNumber(visual.motion?.speed ?? visual.animation_speed_multiplier, 0.05, 5, 0.5);
+}
+
+function getVisualPrompt(data = {}) {
+  return data.generation?.visual_prompt || data.journal?.description || data.journal_metadata?.vibe_prompt || data.vibe_prompt || "";
+}
+
+function compactPrompt(prompt, max = 96) {
+  const text = String(prompt || "").replace(/\s+/g, " ").trim();
+  if (!text || text === "null") return "";
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function getJournalTitle(data = {}, fallback = "LIVE VIBE") {
+  return data.journal?.title || data.journal_card?.title || data.sound_identity?.sound_label || fallback;
+}
+
+/* ==========================================================================
+   情绪粒子场（ParticleField）—— density → 数量/层次 的渲染通道
+   同时消费其余四维：energy → 速度，softness → 形态（光点/碎片），
+   intimacy → 分布半径（聚中心/铺全屏），warmth → 色彩偏移
+   ========================================================================== */
+class ParticleField {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.ctx = canvas ? canvas.getContext("2d") : null;
+    this.particles = [];
+    this.params = null;
+    this.rafId = null;
+    if (this.ctx) {
+      this._resize = this._resize.bind(this);
+      window.addEventListener("resize", this._resize);
+      this._resize();
+    }
+  }
+
+  _resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.canvas.width = this.canvas.clientWidth * dpr;
+    this.canvas.height = this.canvas.clientHeight * dpr;
+  }
+
+  configure(profile, palette, disabled) {
+    if (!this.ctx) return;
+    if (disabled || !profile) {
+      this.stop();
+      return;
+    }
+    this.params = {
+      count: Math.round(6 + clamp01(profile.density) * 110),
+      speed: 0.25 + clamp01(profile.energy) * 1.6,
+      soft: clamp01(profile.softness),
+      intimacy: clamp01(profile.intimacy),
+      warmth: clamp01(profile.warmth),
+      palette: Array.isArray(palette) && palette.length ? palette : ["#06B6D4", "#3B82F6", "#8B5CF6", "#10B981"]
+    };
+    if (!this.rafId) this._loop();
+  }
+
+  stop() {
+    if (this.rafId) cancelAnimationFrame(this.rafId);
+    this.rafId = null;
+    this.particles = [];
+    if (this.ctx) this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+  }
+
+  _spawn() {
+    const { intimacy, palette, speed } = this.params;
+    const w = this.canvas.width;
+    const h = this.canvas.height;
+    // 亲密 → 高斯聚拢在中心附近；开放 → 均匀铺满全屏
+    const spread = 0.12 + (1 - intimacy) * 0.55;
+    const gauss = () => (Math.random() + Math.random() + Math.random()) / 3 - 0.5;
+    const angle = Math.random() * Math.PI * 2;
+    return {
+      x: w / 2 + gauss() * w * spread * 2,
+      y: h / 2 + gauss() * h * spread * 2,
+      vx: Math.cos(angle) * speed * 0.4,
+      vy: Math.sin(angle) * speed * 0.4 - speed * 0.18, // 轻微上浮（清晨光粒感）
+      size: (1.2 + Math.random() * 2.4) * (window.devicePixelRatio > 1 ? 1.4 : 1),
+      color: palette[Math.floor(Math.random() * palette.length)],
+      life: 0,
+      maxLife: 240 + Math.random() * 360,
+      spin: Math.random() * Math.PI * 2
+    };
+  }
+
+  _loop() {
+    this.rafId = requestAnimationFrame(() => this._loop());
+    const { ctx, canvas, params } = this;
+    if (!params) return;
+
+    // 平滑增减粒子数量，避免状态切换时闪变
+    while (this.particles.length < params.count) this.particles.push(this._spawn());
+    if (this.particles.length > params.count) this.particles.length = params.count;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < this.particles.length; i++) {
+      const p = this.particles[i];
+      p.life++;
+      p.x += p.vx * params.speed;
+      p.y += p.vy * params.speed;
+      if (p.life > p.maxLife || p.x < -20 || p.x > canvas.width + 20 || p.y < -20 || p.y > canvas.height + 20) {
+        this.particles[i] = this._spawn();
+        continue;
+      }
+      // 淡入淡出
+      const fade = Math.min(p.life / 40, (p.maxLife - p.life) / 60, 1);
+      ctx.globalAlpha = fade * (0.22 + params.soft * 0.3);
+      ctx.fillStyle = p.color;
+
+      if (params.soft > 0.45) {
+        // 柔软：模糊圆形光点（绒毛/晨光感）
+        ctx.shadowBlur = 6 + params.soft * 10;
+        ctx.shadowColor = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      } else {
+        // 尖锐：细长碎片（细刺/裂纹感）
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.spin + p.life * 0.02);
+        ctx.fillRect(-p.size * 2.2, -p.size * 0.32, p.size * 4.4, p.size * 0.64);
+        ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 function hexToRgb(hex) {
@@ -145,6 +332,8 @@ class EchoVibeStateMachine {
     this.lastSemanticMetrics = null;
     this.lastLiveLevelAt = 0;
     this.micStatusLabel = "未启动";
+    this.homeGrowthRenderer = null;
+    this._lastGeneratedPrompt = null;
 
     // UI Elements
     this.appContainer = document.getElementById("appContainer");
@@ -175,6 +364,12 @@ class EchoVibeStateMachine {
 
     // Waveform Elements
     this.microWaveform = document.getElementById("microWaveform");
+
+    // 情绪坐标系渲染通道
+    this.moodKeywordsEl = document.getElementById("moodKeywords");
+    this.particleField = new ParticleField(document.getElementById("particleCanvas"));
+    this.currentEmotion = null;
+    this.currentMoodKeywords = [];
   }
 
   init() {
@@ -276,11 +471,14 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--transition-duration", `${duration}ms`);
     this.appContainer.style.setProperty("--transition-easing", easing);
 
-    // 精准绑定：所有视觉参数直接从 Gemini JSON visual_profile 派生
-    let blurRadius = data.visual_profile.blur_radius_px;
-    let primaryColor = data.visual_profile.primary_hex;
-    let secondaryColor = data.visual_profile.secondary_hex;
-    let speedMultiplier = data.visual_profile.animation_speed_multiplier;
+    // 精准绑定：所有视觉参数直接从声音 schema 的 visual_profile 派生
+    const visual = data.visual_profile || {};
+    const semanticPalette = getVisualPalette(visual);
+    this.semanticPalette = semanticPalette;
+    let blurRadius = getVisualBlur(visual);
+    let primaryColor = getVisualPrimary(visual);
+    let secondaryColor = getVisualSecondary(visual);
+    let speedMultiplier = getVisualSpeed(visual);
     let tertiaryColor = deriveTertiaryColor(primaryColor);
 
     // 不透明度按状态直接分级 —— 确保每个状态的流体色块都清晰可感知
@@ -317,10 +515,15 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--blob-c1", primaryColor);              // ← primary_hex
     this.appContainer.style.setProperty("--blob-c2", secondaryColor);            // ← secondary_hex
     this.appContainer.style.setProperty("--blob-c3", tertiaryColor);             // ← 派生深度色
-    this.appContainer.style.setProperty("--blob-c4", stateName === "AMBIENT" ? "#EC4899" : tertiaryColor);
-    this.appContainer.style.setProperty("--blob-speed", `${16 / speedMultiplier}s`); // ← animation_speed_multiplier
+    this.appContainer.style.setProperty("--blob-c4", semanticPalette[3] || (stateName === "AMBIENT" ? "#EC4899" : tertiaryColor));
+    this.appContainer.style.setProperty("--blob-speed", `${16 / Math.max(0.05, speedMultiplier)}s`); // ← animation_speed_multiplier
     this.appContainer.style.setProperty("--blob-opacity", blobOpacity);
     this.appContainer.style.setProperty("--glass-scale", stateName === "ALERT" ? "1.08" : "1.0");
+    this.applyVisualTranslator(visual);
+
+    // 情绪坐标系通道（五维 → 视觉映射入口）
+    this.applyEmotionalProfile(data.emotional_profile);
+    this.triggerVisualGrowth();
 
     // 更新文字内容 & 状态标签色（色值与 primary_hex 联动）
     this.soundStateTag.innerText = data.state_code;
@@ -395,15 +598,14 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--transition-duration", `${duration}ms`);
     this.appContainer.style.setProperty("--transition-easing", easing);
 
-    // 直接从 API JSON 提取视觉参数；palette 是语义基底，本地音频特征会继续实时偏移它。
-    const semanticPalette = Array.isArray(apiData.visual_profile.palette) && apiData.visual_profile.palette.length >= 4
-      ? apiData.visual_profile.palette
-      : [apiData.visual_profile.primary_hex, apiData.visual_profile.secondary_hex, "#EC4899", "#7C3AED"];
+    // 直接从 API JSON 提取视觉参数；优先使用新 nested schema，旧扁平字段兜底。
+    const visual = apiData.visual_profile || {};
+    const semanticPalette = getVisualPalette(visual);
     this.semanticPalette = semanticPalette;
-    let blurRadius = apiData.visual_profile.blur_radius_px;
-    let primaryColor = semanticPalette[0] || apiData.visual_profile.primary_hex;
-    let secondaryColor = semanticPalette[1] || apiData.visual_profile.secondary_hex;
-    let speedMultiplier = apiData.visual_profile.animation_speed_multiplier;
+    let blurRadius = getVisualBlur(visual);
+    let primaryColor = semanticPalette[0] || getVisualPrimary(visual);
+    let secondaryColor = semanticPalette[1] || getVisualSecondary(visual);
+    let speedMultiplier = getVisualSpeed(visual);
     let tertiaryColor = semanticPalette[2] || deriveTertiaryColor(primaryColor);
 
     let blobOpacity;
@@ -424,29 +626,35 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--blob-c2", secondaryColor);
     this.appContainer.style.setProperty("--blob-c3", tertiaryColor);
     this.appContainer.style.setProperty("--blob-c4", semanticPalette[3] || deriveTertiaryColor(secondaryColor));
-    this.appContainer.style.setProperty("--blob-speed", `${16 / speedMultiplier}s`);
+    this.appContainer.style.setProperty("--blob-speed", `${16 / Math.max(0.05, speedMultiplier)}s`);
     this.appContainer.style.setProperty("--blob-opacity", blobOpacity);
     this.appContainer.style.setProperty("--glass-scale", stateName === "ALERT" ? "1.08" : "1.0");
+    this.applyVisualTranslator(visual);
 
-    // 更新文字——LIVE 模式使用 vibe_prompt 作为描述
+    // 情绪坐标系通道（五维 → 视觉映射入口）
+    this.applyEmotionalProfile(apiData.emotional_profile);
+    this.triggerVisualGrowth();
+
+    // 更新文字——LIVE 模式使用 visual_prompt 作为描述
     this.soundStateTag.innerText = apiData.state_code;
     this.soundStateTag.style.color = stateName === "ALERT" ? "#FF3B30" : (stateName === "AMBIENT" ? "#F5A623" : "var(--text-secondary)");
 
-    const prompt = apiData.journal_metadata?.vibe_prompt || "";
+    const prompt = getVisualPrompt(apiData);
+    const promptPreview = compactPrompt(prompt);
 
     if (stateName === "IDLE") {
       this.soundSentiment.innerText = "CALM ROOM";
-      this.soundDescription.innerText = prompt === "null" ? "安静环境 · Gemini 实时解析中" : prompt.substring(0, 40);
+      this.soundDescription.innerText = promptPreview || "安静环境 · 声音通感引擎待命";
       this.alertCard.classList.remove("active");
     } else if (stateName === "AMBIENT") {
-      this.soundSentiment.innerText = "LIVE VIBE";
-      this.soundDescription.innerText = prompt.substring(0, 50) || "环境音分析中...";
+      this.soundSentiment.innerText = getJournalTitle(apiData, "LIVE VIBE").toUpperCase();
+      this.soundDescription.innerText = promptPreview || "环境音正在长成一段抽象视觉...";
       this.alertCard.classList.remove("active");
     } else if (stateName === "ALERT") {
       this.soundSentiment.innerText = "紧急警报";
-      this.soundDescription.innerText = prompt.substring(0, 50) || "危险声音已检测！";
+      this.soundDescription.innerText = promptPreview || "危险声音已检测！";
       document.getElementById("alertTitle").innerText = "紧急警报";
-      document.getElementById("alertSubtitle").innerText = prompt.substring(0, 80) || "检测到危险声音，请立即采取行动！";
+      document.getElementById("alertSubtitle").innerText = promptPreview || "检测到危险声音，请立即采取行动！";
       this.alertCard.classList.add("active");
     }
 
@@ -458,6 +666,180 @@ class EchoVibeStateMachine {
     this.monBlur.innerText = `${blurRadius}px`;
     this.monSpeed.innerText = `${speedMultiplier}x`;
     this.monHaptic.innerText = `${apiData.haptic_profile.amplitude} / 255 (${apiData.haptic_profile.pattern_id})`;
+
+    // Homepage image generation and growth reveal integration
+    if (prompt && prompt !== "null" && prompt !== this._lastGeneratedPrompt && stateName !== "IDLE") {
+      this._lastGeneratedPrompt = prompt;
+      this.generateAndRevealHomeVisual(prompt, apiData);
+    } else if (stateName === "IDLE") {
+      this._lastGeneratedPrompt = null;
+      if (this.homeGrowthRenderer) {
+        this.homeGrowthRenderer.wither(1500).then(() => {
+          if (this.currentState === "IDLE" && this.homeGrowthRenderer) {
+            this.homeGrowthRenderer.dispose();
+            this.homeGrowthRenderer = null;
+            // Clear any lingering canvas or image elements in the glass lens
+            const oldCanvas = this.glassLens.querySelector(".growth-canvas");
+            if (oldCanvas) oldCanvas.remove();
+          }
+        });
+      }
+    }
+  }
+
+  async generateAndRevealHomeVisual(prompt, apiData) {
+    console.log(`[HomeVisual] Requesting image generation for prompt: "${prompt}"`);
+    const originalDesc = this.soundDescription.innerText;
+    this.soundDescription.innerText = "🌱 正在孕育通感视觉...";
+    const lensContentEl = document.querySelector(".lens-content");
+
+    try {
+      const response = await fetch("/api/generate-image", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt })
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned status ${response.status}`);
+      }
+
+      const payload = await response.json();
+      const imageUrl = payload.image_url;
+
+      if (imageUrl && this.currentState !== "IDLE") {
+        console.log(`[HomeVisual] Image generated successfully: ${imageUrl}`);
+        this.soundDescription.innerText = prompt;
+
+        // Dispose previous renderer if any
+        if (this.homeGrowthRenderer) {
+          this.homeGrowthRenderer.dispose();
+          this.homeGrowthRenderer = null;
+          // Clear any lingering canvas or image elements in the glass lens
+          const oldCanvas = this.glassLens.querySelector(".growth-canvas");
+          if (oldCanvas) oldCanvas.remove();
+        }
+
+        if (typeof GrowthRenderer !== "undefined") {
+          // Dim the text slightly during the growth animation to highlight it
+          if (lensContentEl) {
+            lensContentEl.style.transition = "opacity 1.5s ease";
+            lensContentEl.style.opacity = "0.2";
+          }
+
+          this.homeGrowthRenderer = new GrowthRenderer(this.glassLens);
+          this.homeGrowthRenderer.setColors(apiData.visual_profile);
+
+          await this.homeGrowthRenderer.loadImage(imageUrl);
+
+          // Start the Three.js growth animation
+          await this.homeGrowthRenderer.startGrowth(4000);
+
+          // Restore text opacity on top of the image
+          if (lensContentEl && this.currentState !== "IDLE") {
+            lensContentEl.style.opacity = "0.85";
+          }
+        }
+      } else {
+        throw new Error("No image URL returned or returned to IDLE");
+      }
+    } catch (err) {
+      console.error("[HomeVisual] Failed to generate/show home visual:", err);
+      // Fallback
+      if (this.currentState !== "IDLE") {
+        this.soundDescription.innerText = originalDesc;
+      }
+    }
+  }
+
+  // ============ 情绪坐标系（声音情绪翻译器 v1）============
+
+  applyVisualTranslator(visual = {}) {
+    const style = this.appContainer.style;
+    const material = visual.material || {};
+    const shape = visual.shape || {};
+    const motion = visual.motion || {};
+    const particles = visual.particles || {};
+    const composition = visual.composition || {};
+
+    const expansion = clamp01(shape.expansion_level);
+    const symmetry = clamp01(shape.symmetry);
+    const shapeComplexity = clamp01(shape.shape_complexity ?? visual.shape_complexity);
+    const pulse = clamp01(motion.pulse_intensity ?? visual.pulse_intensity);
+    const particleDensity = clamp01(particles.density);
+    const transparency = clamp01(material.transparency ?? 0.88);
+
+    style.setProperty("--visual-expansion", expansion);
+    style.setProperty("--visual-symmetry", symmetry);
+    style.setProperty("--visual-complexity", shapeComplexity);
+    style.setProperty("--visual-pulse", pulse);
+    style.setProperty("--visual-particle-density", particleDensity);
+    style.setProperty("--visual-transparency", transparency);
+    style.setProperty("--visual-grow-scale", (0.86 + expansion * 0.22).toFixed(3));
+    style.setProperty("--visual-edge-softness", material.edge_quality === "sharp_luminous" ? 0.18 : 0.82);
+    style.setProperty("--visual-layout-spread", composition.space === "open" ? 1 : 0);
+
+    const shapeFamily = Array.isArray(shape.shape_family) ? shape.shape_family.join(" ") : "";
+    this.appContainer.dataset.shapeFamily = shapeFamily || "flow";
+    this.appContainer.dataset.motion = motion.movement || "slow_gentle_pulse";
+  }
+
+  triggerVisualGrowth() {
+    if (!this.glassLensWrapper) return;
+    this.glassLensWrapper.classList.remove("visual-growing");
+    // Restart the growth keyframe on each semantic JSON update.
+    void this.glassLensWrapper.offsetWidth;
+    this.glassLensWrapper.classList.add("visual-growing");
+  }
+
+  /**
+   * 五维情绪 → 视觉通道的映射入口（产品框架 v1 第二节映射表）：
+   *   warmth   → 色温遮罩（琥珀 ↔ 蓝灰）+ 镜头光晕色 + 粒子色偏
+   *   energy   → 呼吸速度/幅度（emoBreath）+ 粒子速度
+   *   softness → 镜头边线锐度、外沿光晕绒毛度、形变节奏、粒子形态（光点/碎片）
+   *   intimacy → 镜头构图缩放（聚拢/铺开）+ 色温光晕范围 + 粒子分布半径
+   *   density  → 粒子数量
+   */
+  applyEmotionalProfile(profile) {
+    if (!profile || typeof profile !== "object") return;
+    this.currentEmotion = profile;
+
+    const style = this.appContainer.style;
+    const warmth = clamp01(profile.warmth);
+    style.setProperty("--emo-warmth", warmth);
+    style.setProperty("--emo-energy", clamp01(profile.energy));
+    style.setProperty("--emo-softness", clamp01(profile.softness));
+    style.setProperty("--emo-intimacy", clamp01(profile.intimacy));
+    style.setProperty("--emo-density", clamp01(profile.density));
+
+    // warmth → 色温：暖端琥珀 (245,166,35)，冷端蓝灰 (96,130,168)；
+    // 越偏离中性，色温存在感越强
+    const lerp = (a, b) => Math.round(a + (b - a) * warmth);
+    const r = lerp(96, 245), g = lerp(130, 166), b = lerp(168, 35);
+    const tintAlpha = (0.05 + Math.abs(warmth - 0.5) * 0.3).toFixed(3);
+    style.setProperty("--emo-tint-soft", `rgba(${r}, ${g}, ${b}, ${tintAlpha})`);
+
+    // mood_keywords → 情绪天气词条
+    if (Array.isArray(profile.mood_keywords) && profile.mood_keywords.length) {
+      this.currentMoodKeywords = profile.mood_keywords;
+      if (this.moodKeywordsEl) {
+        this.moodKeywordsEl.innerHTML = "";
+        profile.mood_keywords.slice(0, 4).forEach((word, i) => {
+          const chip = document.createElement("span");
+          chip.className = "mood-chip";
+          chip.style.animationDelay = `${i * 0.12}s`;
+          chip.textContent = String(word);
+          this.moodKeywordsEl.appendChild(chip);
+        });
+      }
+    }
+
+    // density/energy/softness/intimacy → 粒子场（低电量/断电模拟时停用）
+    this.particleField.configure(
+      profile,
+      this.semanticPalette,
+      this.isLowBattery || this.isOffline
+    );
   }
 
   // ============ LIVE 模式编排方法 ============
@@ -697,16 +1079,18 @@ class EchoVibeStateMachine {
 
   // Simulate Haptic Pulses visually and via CSS shake
   triggerHapticSimulation(hapticProfile) {
+    if (!hapticProfile) return;
     // Clear previous timers
     if (this.hapticTimer) {
       clearInterval(this.hapticTimer);
       this.hapticTimer = null;
     }
     this.hapticContainer.classList.remove("haptic-active");
-    this.glassLens.style.animation = "morphLens 18s infinite ease-in-out alternate"; // reset to standard flow
+    this.glassLens.style.animation = ""; // 交还给 CSS：形变节奏由 softness 通道 (--emo-softness) 控制
 
     const amplitude = hapticProfile.amplitude;
     const interval = hapticProfile.interval_ms;
+    const pattern = hapticProfile.pattern_id;
 
     if (amplitude === 0 || this.isLowBattery) {
       // No haptics in IDLE or Battery Saver
@@ -716,10 +1100,15 @@ class EchoVibeStateMachine {
 
     // Activate haptic ripple wave rings
     this.hapticContainer.classList.add("haptic-active");
-    this.appContainer.style.setProperty("--haptic-speed", `${interval * 3}ms`);
+    const hapticSpeed = (pattern === "P_TAP" || pattern === "P_SOFT")
+      ? Math.max(1400, interval * 1.6)
+      : interval * 3;
+    this.appContainer.style.setProperty("--haptic-speed", `${hapticSpeed}ms`);
 
     let ringColor = "rgba(255, 255, 255, 0.15)";
-    if (this.currentState === "AMBIENT") {
+    if (pattern === "P_TAP" || pattern === "P_SOFT") {
+      ringColor = "rgba(255, 214, 184, 0.34)";
+    } else if (this.currentState === "AMBIENT") {
       ringColor = "rgba(6, 182, 212, 0.4)";
     } else if (this.currentState === "ALERT") {
       ringColor = "rgba(239, 68, 68, 0.6)";
@@ -733,21 +1122,114 @@ class EchoVibeStateMachine {
       if (this.currentState === "ALERT") {
         this.glassLensWrapper.style.animation = "shakeEffect 0.1s linear";
         setTimeout(() => {
-          this.glassLensWrapper.style.animation = "none";
+          this.glassLensWrapper.style.animation = "";
         }, 100);
       } else {
-        // Soft heave for music
-        this.glassLensWrapper.style.transform = "scale(1.03)";
+        // Soft heave for music / gentle touch
+        const scale = (pattern === "P_TAP" || pattern === "P_SOFT") ? "scale(1.012)" : "scale(1.03)";
+        this.glassLensWrapper.style.transform = scale;
         setTimeout(() => {
           this.glassLensWrapper.style.transform = "scale(1.0)";
-        }, 200);
+        }, pattern === "P_TAP" || pattern === "P_SOFT" ? 420 : 200);
       }
     }, interval);
   }
 
+  ensureDisplaySchema(data) {
+    const visual = data.visual_profile || {};
+    const palette = getVisualPalette(visual);
+    const emotional = data.emotional_profile || {
+      warmth: 0.3,
+      energy: data.state_code === "ALERT" ? 0.95 : 0.12,
+      softness: data.state_code === "ALERT" ? 0.08 : 0.68,
+      intimacy: 0.5,
+      density: data.state_code === "ALERT" ? 0.8 : 0.16,
+      mood_keywords: data.state_code === "ALERT" ? ["urgent", "sharp"] : ["calm", "soft"]
+    };
+    const stateCode = data.state_code || "IDLE";
+    const nestedVisual = visual.color ? visual : {
+      color: {
+        temperature: emotional.warmth > 0.66 ? "warm" : emotional.warmth < 0.36 ? "cool" : "neutral",
+        primary_hex: getVisualPrimary(visual),
+        secondary_hex: getVisualSecondary(visual),
+        accent_hex: palette[2],
+        palette
+      },
+      material: {
+        style_id: "soft_warm_glow",
+        transparency: 0.9,
+        blur_radius: getVisualBlur(visual),
+        texture: emotional.softness > 0.62 ? "soft_translucent_silk" : "crisp_liquid_glass",
+        edge_quality: emotional.softness > 0.62 ? "rounded_soft" : "sharp_luminous",
+        surface: "liquid_glass_diffusion"
+      },
+      shape: {
+        shape_family: emotional.softness > 0.68 ? ["flow", "veil", "mist"] : ["flow", "ribbon", "fold"],
+        shape_complexity: clamp01(visual.shape_complexity ?? 0.25),
+        symmetry: clamp01(emotional.softness * 0.45 + emotional.intimacy * 0.25),
+        center_of_mass: emotional.intimacy > 0.52 ? "center" : "distributed",
+        expansion_level: stateCode === "ALERT" ? 0.88 : clamp01(0.16 + emotional.energy * 0.54),
+        random_seed: 48372
+      },
+      motion: {
+        speed: getVisualSpeed(visual),
+        movement: stateCode === "ALERT" ? "rapid_warning_pulse" : "slow_gentle_pulse",
+        flow_direction: emotional.intimacy > 0.55 ? "inward_outward" : "upward_drift",
+        pulse_intensity: clamp01(visual.pulse_intensity ?? 0.15)
+      },
+      particles: {
+        density: clamp01(emotional.density),
+        size: emotional.softness > 0.58 ? "small" : "fine_shards",
+        brightness: clamp01(0.22 + emotional.energy * 0.4),
+        movement: emotional.energy > 0.55 ? "lively_float" : "slow_float"
+      },
+      composition: {
+        layout: emotional.intimacy > 0.55 ? "center_focused" : "spacious_field",
+        space: emotional.intimacy > 0.55 ? "intimate" : "open",
+        visual_weight: stateCode === "ALERT" ? "sharp_urgent_bloom" : "soft_center_glow"
+      },
+      ...visual,
+      palette
+    };
+    const prompt = data.generation?.visual_prompt || [
+      "Create an abstract emotional visualization of sound.",
+      `The artwork represents the emotional feeling carried by a ${data.sound_identity?.sound_label || stateCode.toLowerCase()} sound, not the literal sound source.`,
+      "Soft Warm Glow aesthetic. Highly translucent layered forms. Liquid glass diffusion.",
+      `Use abstract ${(nestedVisual.shape?.shape_family || ["flow", "veil"]).join(" and ")} structures.`,
+      "Avoid sphere, orb, literal object, animal shape, text and icon."
+    ].join("\n");
+
+    return {
+      ...data,
+      sound_identity: data.sound_identity || {
+        sound_label: stateCode === "IDLE" ? "quiet room" : stateCode === "ALERT" ? "sharp alert sound" : "environmental sound",
+        sound_category: stateCode === "ALERT" ? "alert" : "ambient",
+        confidence: 0.7
+      },
+      state: data.state || {
+        state_code: stateCode === "AMBIENT" ? "ACTIVE" : stateCode,
+        attention_level: stateCode === "ALERT" ? "CRITICAL" : stateCode === "AMBIENT" ? "MEDIUM" : "LOW"
+      },
+      visual_profile: nestedVisual,
+      emotional_profile: emotional,
+      journal: data.journal || {
+        should_record: Boolean(data.journal_metadata?.should_record),
+        title: data.journal_card?.title || null,
+        description: data.journal_card?.description || null
+      },
+      generation: {
+        style_lock: "soft_warm_glow",
+        variation_mode: "controlled_random",
+        avoid: ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+        ...(data.generation || {}),
+        visual_prompt: prompt
+      }
+    };
+  }
+
   // Update visual code inspector with syntax highlights
   updateJsonInspector(data) {
-    let cleanData = { ...data };
+    let cleanData = this.ensureDisplaySchema({ ...data });
     if (this.isOffline) {
       cleanData.journal_metadata.should_record = false;
       cleanData.journal_metadata.vibe_prompt = "[Offline] Gemma direct dispatch triggered.";
@@ -933,6 +1415,8 @@ class EchoVibeJournal {
     this.modalBackdrop = document.getElementById("journalModalBackdrop");
     this.btnCloseModal = document.getElementById("btnCloseJournalModal");
     this.modalMedia = document.getElementById("journalModalMedia");
+    this.growthRenderer = null;
+    this._playedFragmentIds = new Set(); // track which fragments have played growth animation
     this.modalKicker = document.getElementById("journalModalKicker");
     this.modalTitle = document.getElementById("journalModalTitle");
     this.modalPrompt = document.getElementById("journalModalPrompt");
@@ -1054,8 +1538,10 @@ class EchoVibeJournal {
       card.style.setProperty("--card-c3", this.colorAlpha(this.getMediaPalette(fragment)[2], 0.48));
 
       const mediaTitle = fragment.media?.title || this.stateTitle(fragment.state_code);
+      const imageUrl = fragment.media?.image_url;
       card.innerHTML = `
         <div class="journal-media-placeholder">
+          ${imageUrl ? `<img src="${imageUrl}" class="journal-card-image" alt="AI Generated Synesthesia Art" loading="lazy">` : ""}
           <div class="journal-card-title">${this.escapeHtml(mediaTitle)}</div>
           <div class="play-btn" aria-hidden="true"></div>
         </div>
@@ -1074,12 +1560,22 @@ class EchoVibeJournal {
   async generateSelectedDay() {
     const dateKey = this.getDateKey(this.selectedDate);
     this.btnGenerate.disabled = true;
-    this.btnGenerate.innerText = "生成中...";
+    this.btnGenerate.innerText = "🌱 生图中...";
 
     try {
       const payload = await this.storage.generateDailyMedia(dateKey);
       this.fragments = payload.fragments || this.fragments;
       this.renderGallery();
+
+      // If we got an image, auto-open the first fragment with growth animation
+      const generatedFragment = this.fragments.find(f => f.media?.image_url);
+      if (generatedFragment) {
+        this.btnGenerate.innerText = "🌿 生长中...";
+        // Mark as not-yet-played so openModal will trigger the animation
+        this._playedFragmentIds.delete(generatedFragment.id);
+        this.openModal(generatedFragment);
+      }
+
       this.notify(`日记卡片已生成`, payload.media?.title || "你的声音颜色已经归档。");
     } catch (err) {
       console.error("[Journal] 生成失败:", err);
@@ -1096,6 +1592,43 @@ class EchoVibeJournal {
     this.modalMedia.style.setProperty("--modal-c1", this.colorAlpha(palette[0], 0.72));
     this.modalMedia.style.setProperty("--modal-c2", this.colorAlpha(palette[1], 0.62));
     this.modalMedia.style.setProperty("--modal-c3", this.colorAlpha(palette[2], 0.5));
+
+    // Dispose previous growth renderer if any
+    if (this.growthRenderer) {
+      this.growthRenderer.dispose();
+      this.growthRenderer = null;
+    }
+
+    const imageUrl = fragment.media?.image_url;
+    const shouldPlayGrowth = imageUrl && !this._playedFragmentIds.has(fragment.id);
+
+    if (imageUrl) {
+      // Keep the fallback img for CSS fallback / non-WebGL
+      this.modalMedia.innerHTML = `<img src="${imageUrl}" class="journal-modal-image" alt="AI Generated Synesthesia Art">`;
+
+      // Initialize GrowthRenderer on top
+      if (typeof GrowthRenderer !== "undefined") {
+        this.growthRenderer = new GrowthRenderer(this.modalMedia);
+        this.growthRenderer.setColors(fragment.visual_profile);
+
+        if (shouldPlayGrowth) {
+          // First time: load image + play growth animation
+          this.growthRenderer.loadImage(imageUrl).then(() => {
+            this.growthRenderer.startGrowth(4000).then(() => {
+              this._playedFragmentIds.add(fragment.id);
+            });
+          });
+        } else {
+          // Already played: show full bloom immediately
+          this.growthRenderer.loadImage(imageUrl).then(() => {
+            this.growthRenderer.showFullBloom();
+          });
+        }
+      }
+    } else {
+      this.modalMedia.innerHTML = "";
+    }
+
     this.modalKicker.innerText = `${fragment.state_code} · ${fragment.emotion_tag || "memory"}`;
     this.modalTitle.innerText = fragment.media?.title || this.stateTitle(fragment.state_code);
     this.modalPrompt.innerText = fragment.media?.poem || fragment.vibe_prompt || "No prompt captured.";
@@ -1113,6 +1646,11 @@ class EchoVibeJournal {
   closeModal() {
     this.modal.classList.remove("open");
     this.modal.setAttribute("aria-hidden", "true");
+    // Dispose growth renderer to free WebGL resources
+    if (this.growthRenderer) {
+      this.growthRenderer.dispose();
+      this.growthRenderer = null;
+    }
   }
 
   async shareActiveFragment() {

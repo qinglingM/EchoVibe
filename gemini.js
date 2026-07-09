@@ -35,21 +35,99 @@ class GeminiEngine {
 # Output Schema
 {
   "timestamp": <unix_timestamp_integer>,
+  "sound_identity": {
+    "sound_label": "<likely sound source>",
+    "sound_category": "<ambient|animal|human|music|nature|alert|object>",
+    "confidence": <0.0-1.0>
+  },
+  "state": {
+    "state_code": "IDLE | ACTIVE | ALERT",
+    "attention_level": "LOW | MEDIUM | HIGH | CRITICAL"
+  },
   "state_code": "IDLE | AMBIENT | ALERT",
   "haptic_profile": {
-    "pattern_id": "P_NONE | P_WAVE | P_HEARTBEAT | P_SOS",
+    "pattern_id": "P_NONE | P_TAP | P_SOFT | P_WAVE | P_HEARTBEAT | P_SOS",
     "amplitude": <0-255>,
     "interval_ms": <integer>
   },
   "visual_profile": {
-    "primary_hex": "<HEX color>",
-    "secondary_hex": "<HEX color>",
+    "color": {
+      "temperature": "warm | neutral | cool | hot",
+      "primary_hex": "<HEX color>",
+      "secondary_hex": "<HEX color>",
+      "accent_hex": "<HEX color>",
+      "palette": ["<HEX>", "<HEX>", "<HEX>", "<HEX>"]
+    },
+    "material": {
+      "style_id": "soft_warm_glow",
+      "transparency": <0.0-1.0>,
+      "blur_radius": <20-80>,
+      "texture": "<texture description>",
+      "edge_quality": "<rounded_soft|sharp_luminous>",
+      "surface": "liquid_glass_diffusion"
+    },
+    "shape": {
+      "shape_family": ["flow", "cocoon"],
+      "shape_complexity": <0.0-1.0>,
+      "symmetry": <0.0-1.0>,
+      "center_of_mass": "center | distributed",
+      "expansion_level": <0.0-1.0>,
+      "random_seed": <integer>
+    },
+    "motion": {
+      "speed": <0.05-5.0>,
+      "movement": "<slow_gentle_pulse|breathing_flow|rapid_warning_pulse>",
+      "flow_direction": "<inward_outward|upward_drift>",
+      "pulse_intensity": <0.0-1.0>
+    },
+    "particles": {
+      "density": <0.0-1.0>,
+      "size": "<small|fine_shards>",
+      "brightness": <0.0-1.0>,
+      "movement": "<slow_float|lively_float>"
+    },
+    "composition": {
+      "layout": "<center_focused|spacious_field>",
+      "space": "<intimate|open>",
+      "visual_weight": "<short visual weight phrase>"
+    },
+    "primary_hex": "<HEX compatibility alias>",
+    "secondary_hex": "<HEX compatibility alias>",
+    "palette": ["<HEX>", "<HEX>", "<HEX>", "<HEX>"],
     "blur_radius_px": <20-80>,
     "animation_speed_multiplier": <0.1-5.0>
+  },
+  "sound_profile": {
+    "energy": <0.0-1.0>,
+    "brightness": <0.0-1.0>,
+    "bass_intensity": <0.0-1.0>,
+    "mid_presence": <0.0-1.0>,
+    "treble_intensity": <0.0-1.0>,
+    "rhythm_density": <0.0-1.0>,
+    "dynamic_contrast": <0.0-1.0>
+  },
+  "emotional_profile": {
+    "warmth": <0.0-1.0>,
+    "energy": <0.0-1.0>,
+    "softness": <0.0-1.0>,
+    "intimacy": <0.0-1.0>,
+    "density": <0.0-1.0>,
+    "mood_keywords": ["<word>", "<word>"]
+  },
+  "journal": {
+    "should_record": <true|false>,
+    "title": "<title or null>",
+    "description": "<description or null>"
   },
   "journal_metadata": {
     "should_record": <true|false>,
     "vibe_prompt": "<english prompt string or 'null'>"
+  },
+  "generation": {
+    "style_lock": "soft_warm_glow",
+    "variation_mode": "controlled_random",
+    "avoid": ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+    "visual_prompt": "<final prompt generated from the JSON>"
   }
 }`;
   }
@@ -309,11 +387,72 @@ class GeminiEngine {
       vibePrompt = `A warm, translucent amber fluid gently swirling inside a frosted glass sphere. [Local Gemma classifier: Sound event peak ${maxVol.toFixed(1)}, average ${avgVol.toFixed(1)} detected]`;
     }
 
-    return {
+    const emotional = this._emotionalFromMetrics(localMetrics, state);
+    const shapeFamily = state === "ALERT"
+      ? ["shard", "flare", "crack"]
+      : emotional.softness > 0.7 && emotional.intimacy > 0.62
+        ? ["cocoon", "fold", "veil"]
+        : emotional.energy < 0.34 && emotional.softness > 0.58
+          ? ["flow", "veil", "mist"]
+          : ["flow", "ribbon", "fold"];
+    const nestedVisual = {
+      color: {
+        temperature: emotional.warmth > 0.66 ? "warm" : emotional.warmth < 0.36 ? "cool" : "neutral",
+        primary_hex: visual.primary_hex,
+        secondary_hex: visual.secondary_hex,
+        accent_hex: visual.palette?.[2] || "#EC4899",
+        palette: visual.palette
+      },
+      material: {
+        style_id: "soft_warm_glow",
+        transparency: 0.9,
+        blur_radius: visual.blur_radius_px,
+        texture: emotional.softness > 0.62 ? "soft_translucent_silk" : "crisp_liquid_glass",
+        edge_quality: emotional.softness > 0.62 ? "rounded_soft" : "sharp_luminous",
+        surface: "liquid_glass_diffusion"
+      },
+      shape: {
+        shape_family: shapeFamily,
+        shape_complexity: visual.shape_complexity,
+        symmetry: Math.max(0, Math.min(1, emotional.softness * 0.45 + emotional.intimacy * 0.25)),
+        center_of_mass: emotional.intimacy > 0.52 ? "center" : "distributed",
+        expansion_level: state === "ALERT" ? 0.88 : Math.max(0, Math.min(1, 0.16 + emotional.energy * 0.54 + (1 - emotional.intimacy) * 0.18)),
+        random_seed: Math.floor(10000 + Math.random() * 89999)
+      },
+      motion: {
+        speed: visual.animation_speed_multiplier,
+        movement: state === "ALERT" ? "rapid_warning_pulse" : emotional.energy < 0.34 ? "slow_gentle_pulse" : "breathing_flow",
+        flow_direction: emotional.intimacy > 0.55 ? "inward_outward" : "upward_drift",
+        pulse_intensity: visual.pulse_intensity
+      },
+      particles: {
+        density: Math.max(0.08, emotional.density),
+        size: emotional.softness > 0.58 ? "small" : "fine_shards",
+        brightness: Math.max(0, Math.min(1, 0.22 + emotional.energy * 0.4 + emotional.warmth * 0.12)),
+        movement: emotional.energy > 0.55 ? "lively_float" : "slow_float"
+      },
+      composition: {
+        layout: emotional.intimacy > 0.55 ? "center_focused" : "spacious_field",
+        space: emotional.intimacy > 0.55 ? "intimate" : "open",
+        visual_weight: state === "ALERT" ? "sharp_urgent_bloom" : "soft_center_glow"
+      },
+      ...visual
+    };
+    const response = {
       timestamp: Math.floor(Date.now() / 1000),
+      sound_identity: {
+        sound_label: state === "IDLE" ? "quiet room" : state === "ALERT" ? "sharp alert sound" : "environmental sound",
+        sound_category: state === "ALERT" ? "alert" : "ambient",
+        confidence: state === "IDLE" ? 0.78 : 0.56
+      },
+      state: {
+        state_code: state === "AMBIENT" ? "ACTIVE" : state,
+        attention_level: state === "ALERT" ? "CRITICAL" : state === "AMBIENT" ? "MEDIUM" : "LOW"
+      },
       state_code: state,
       haptic_profile: haptic,
-      visual_profile: visual,
+      visual_profile: nestedVisual,
+      emotional_profile: emotional,
       journal_metadata: {
         should_record: state !== "IDLE", // 仅在有事件时记录碎片
         vibe_prompt: vibePrompt
@@ -329,6 +468,216 @@ class GeminiEngine {
         mood: state === "ALERT" ? "urgent" : this._moodFromMetrics(localMetrics)
       }
     };
+    response.journal = {
+      should_record: state !== "IDLE",
+      title: state === "IDLE" ? null : state === "ALERT" ? "Sharp Warning Pulse" : "Living Sound Color",
+      description: state === "IDLE" ? null : "A responsive sound memory slowly grows into translucent color and motion."
+    };
+    response.journal_card = response.journal.title ? {
+      title: response.journal.title,
+      description: response.journal.description
+    } : null;
+    response.generation = {
+      style_lock: "soft_warm_glow",
+      variation_mode: "controlled_random",
+      avoid: ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+      visual_prompt: this._buildVisualPrompt(response)
+    };
+    if (state !== "IDLE") response.journal_metadata.vibe_prompt = response.generation.visual_prompt;
+    return response;
+  }
+
+  _buildVisualPrompt(data) {
+    const identity = data.sound_identity?.sound_label || "sound";
+    const emotional = data.emotional_profile || {};
+    const visual = data.visual_profile || {};
+    const color = visual.color || {};
+    const shape = visual.shape || {};
+    const material = visual.material || {};
+    const particles = visual.particles || {};
+    const generation = data.generation || {};
+
+    const levelText = (val, high = "high", mid = "medium", low = "low") => {
+      if (val >= 0.78) return `extremely ${high}`;
+      if (val >= 0.62) return `very ${high}`;
+      if (val >= 0.38) return mid;
+      return low;
+    };
+
+    const warmthStr = `${emotional.warmth ?? 0.5} (level: ${levelText(emotional.warmth, "high/warm", "neutral", "low/cool")})`;
+    const energyStr = `${emotional.energy ?? 0.5} (level: ${levelText(emotional.energy, "high", "moderate", "low")})`;
+    const softnessStr = `${emotional.softness ?? 0.5} (level: ${levelText(emotional.softness, "soft", "medium", "sharp")})`;
+    const intimacyStr = `${emotional.intimacy ?? 0.5} (level: ${levelText(emotional.intimacy, "close", "near", "open")})`;
+    const densityStr = `${emotional.density ?? 0.5} (level: ${levelText(emotional.density, "dense", "medium", "sparse")})`;
+
+    const paletteStr = `Use color palette: ${visual.palette?.join(", ") || "#4A5568, #718096, #A7B0C2"}. Primary color: ${visual.primary_hex || "#4A5568"} (${color.temperature || "neutral"}).`;
+
+    let shapeBehavior = `abstract shape family: ${shape.shape_family?.join(" and ") || "flowing curves"}.`;
+    if ((emotional.energy ?? 0.5) > 0.6) {
+      shapeBehavior += " Larger expansion, stronger directional movement, more dynamic layers.";
+    } else {
+      shapeBehavior += " Slow expansion, gentle curves, relaxed structure.";
+    }
+    if ((emotional.intimacy ?? 0.5) > 0.6) {
+      shapeBehavior += " Compact center-focused structure.";
+    } else {
+      shapeBehavior += " Larger spatial expansion.";
+    }
+    if ((emotional.softness ?? 0.5) > 0.6) {
+      shapeBehavior += " Rounded flowing membranes.";
+    } else {
+      shapeBehavior += " Sharper edges and stronger contrast.";
+    }
+
+    const motionStr = `Movement style: ${visual.motion?.movement || "slow_gentle_pulse"}, direction: ${visual.motion?.flow_direction || "inward_outward"}, speed factor: ${visual.motion?.speed || 1.0}, pulse intensity: ${visual.motion?.pulse_intensity || 0.1}`;
+
+    const particleDensityStr = `Particle density level: ${particles.density ?? 0.1} (${(particles.density ?? 0.1) < 0.3 ? "low" : (particles.density ?? 0.1) > 0.65 ? "high" : "medium"}), size: ${particles.size || "small"}, brightness: ${particles.brightness ?? 0.2}, movement: ${particles.movement || "slow_float"}`;
+
+    const compositionStr = `Layout: ${visual.composition?.layout || "center_focused"}, space: ${visual.composition?.space || "intimate"}, visual weight: ${visual.composition?.visual_weight || "soft_center_glow"}`;
+
+    const seedStr = `${shape.random_seed || 48372}`;
+
+    return `Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+${warmthStr}
+
+Energy:
+${energyStr}
+
+Softness:
+${softnessStr}
+
+Intimacy:
+${intimacyStr}
+
+Density:
+${densityStr}
+
+
+Translate these emotions into:
+
+Color:
+${paletteStr}
+
+Shape tension:
+${shapeBehavior}
+
+Movement:
+${motionStr}
+
+Particle density:
+${particleDensityStr}
+
+Composition:
+${compositionStr}
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+${seedStr}
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source`;
   }
 
   _paletteFromMetrics(metrics = {}) {
@@ -353,5 +702,43 @@ class GeminiEngine {
     if ((metrics.brightness || 0) > 0.5) return "bright";
     if ((metrics.dynamicContrast || 0) > 0.42) return "volatile";
     return "fluid";
+  }
+
+  // 声学特征 → 五维情绪的本地近似换算（与 server.js deriveEmotionalFromMetrics 保持一致）
+  // v1 占位实现：系数为经验值，待真实录音标定后与服务端同步调整
+  _emotionalFromMetrics(metrics = {}, stateCode = "IDLE") {
+    const c01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
+    const energy = c01(metrics.energy);
+    const bass = c01(metrics.bassIntensity);
+    const mid = c01(metrics.midPresence);
+    const treble = c01(metrics.trebleIntensity);
+    const rhythm = c01(metrics.rhythmDensity);
+    const contrast = c01(metrics.dynamicContrast);
+
+    const warmth = c01(0.35 + mid * 0.55 + bass * 0.2 - treble * 0.25);
+    const energyDim = c01(energy * 0.6 + rhythm * 0.4);
+    const softness = c01(0.85 - contrast * 0.5 - treble * 0.35);
+    const intimacy = c01(0.75 - energy * 0.45 - rhythm * 0.25);
+    const density = c01(rhythm * 0.5 + ((bass + mid + treble) / 3) * 0.5);
+
+    const dims = stateCode === "ALERT"
+      ? { warmth: Math.min(warmth, 0.25), energy: Math.max(energyDim, 0.85), softness: Math.min(softness, 0.15), intimacy, density: Math.max(density, 0.6) }
+      : { warmth, energy: energyDim, softness, intimacy, density };
+
+    const words = [];
+    if (stateCode === "ALERT") {
+      words.push("urgent", "sharp", "loud");
+    } else {
+      if (dims.warmth > 0.6) words.push("warm");
+      else if (dims.warmth < 0.35) words.push("cool");
+      if (dims.energy > 0.6) words.push("lively");
+      else if (dims.energy < 0.3) words.push("calm");
+      if (dims.softness > 0.65) words.push("soft");
+      else if (dims.softness < 0.35) words.push("sharp");
+      if (dims.intimacy > 0.65) words.push("close");
+      if (dims.density > 0.6) words.push("crowded");
+      else if (dims.density < 0.25) words.push("sparse");
+    }
+    return { ...dims, mood_keywords: words.slice(0, 4).length ? words.slice(0, 4) : ["ambient"] };
   }
 }

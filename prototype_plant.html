@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EchoVibe - 情绪植物生长与变换原型</title>
+  <!-- Three.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <style>
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #07080a;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #fff;
+    }
+    #canvas-container {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+    }
+    .ui-overlay {
+      position: absolute;
+      top: 30px;
+      left: 30px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .ui-overlay h1 {
+      font-size: 24px;
+      font-weight: 300;
+      margin: 0 0 8px 0;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(255, 255, 255, 0.6) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .ui-overlay p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+      margin: 0;
+      letter-spacing: 1px;
+    }
+    .controls {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      gap: 12px;
+    }
+    button {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 30px;
+      font-size: 13px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+    button:hover {
+      background: rgba(255, 255, 255, 0.15);
+      border-color: rgba(255, 255, 255, 0.3);
+      transform: scale(1.05);
+    }
+    button.active {
+      background: rgba(6, 182, 212, 0.2);
+      border-color: #06b6d4;
+    }
+    .status-tag {
+      position: absolute;
+      top: 30px;
+      right: 30px;
+      z-index: 10;
+      font-size: 11px;
+      font-family: monospace;
+      color: #06b6d4;
+      border: 1px solid rgba(6, 182, 212, 0.3);
+      padding: 4px 10px;
+      border-radius: 12px;
+      background: rgba(6, 182, 212, 0.05);
+    }
+    .dna-inspector {
+      position: absolute;
+      top: 90px;
+      left: 30px;
+      z-index: 10;
+      font-family: monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.4);
+      background: rgba(0,0,0,0.4);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.06);
+      pointer-events: none;
+      line-height: 1.6;
+    }
+    .dna-val {
+      color: #06b6d4;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="canvas-container"></div>
+
+  <div class="ui-overlay">
+    <h1>Procedural Synesthesia Plant</h1>
+    <p>方案一扩展：带有根、茎、叶的通感植物生长与变换</p>
+  </div>
+
+  <div class="dna-inspector" id="dna-inspector">
+    <div>植物染色体属性 (DNA)：</div>
+    <div>· 状态类型: <span class="dna-val" id="dna-state">AMBIENT (温暖)</span></div>
+    <div>· 花瓣数量: <span class="dna-val" id="dna-petals">5.0</span></div>
+    <div>· 茎杆弯曲: <span class="dna-val" id="dna-bend">1.2</span></div>
+    <div>· 花朵主色: <span class="dna-val" id="dna-color">#F5A623</span></div>
+  </div>
+
+  <div class="status-tag" id="status">STATUS: SEED STATE</div>
+
+  <div class="controls">
+    <button id="btn-wither" class="active">凋零与新生变换 (Regrow)</button>
+    <button id="btn-morph">以太融合变换 (Morph)</button>
+    <button id="btn-trigger" style="background:#10b981; border-color: #10b981; font-weight: bold;">切换情绪状态 (Switch State)</button>
+  </div>
+
+  <script>
+    // Vertex Shader
+    const vertexShader = `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = vec4(position, 1.0);
+      }
+    `;
+
+    // Fragment Shader: Draws stem, leaves, flower, and veins
+    const fragmentShader = `
+      uniform float uTime;
+      uniform float uGrowth; // 0.0 to 1.0 (stem growth + bloom)
+      uniform float uMorph;  // 0.0 to 1.0 (smooth morph between state A and B)
+      uniform vec2 uResolution;
+
+      // 插值参数组
+      uniform vec3 uColorInner;
+      uniform vec3 uColorOuter;
+      uniform vec3 uColorCenter;
+      uniform float uPetals;
+      uniform float uStemBend;
+
+      varying vec2 vUv;
+
+      // 旋转矩阵
+      mat2 rotate2d(float angle) {
+        return mat2(cos(angle), -sin(angle), sin(angle), cos(angle));
+      }
+
+      // 获取当前高度对应的茎干中心X轴偏移
+      float getStemX(float y, float bend, float time) {
+        float yFactor = y + 0.45; // 根部为0
+        // 风吹摇摆效果
+        float sway = sin(yFactor * 3.0 - time * 0.8) * 0.04 * bend;
+        // 茎干本身的固定弧度曲线
+        float curve = sin(yFactor * 2.0) * 0.08 * bend;
+        return sway + curve;
+      }
+
+      void main() {
+        // 修正宽高比
+        vec2 uv = (gl_FragCoord.xy - 0.5 * uResolution.xy) / uResolution.y;
+
+        // 定义植物坐标基准
+        float yBase = -0.45; // 根部Y值
+        float yMaxTip = yBase + 0.72; // 最大生长高度
+        float yTip = yBase + clamp(uGrowth / 0.8, 0.0, 1.0) * 0.65; // 随着生长参数上升的顶端
+
+        vec3 finalCol = vec3(0.0);
+        float finalAlpha = 0.0;
+
+        // 1. 绘制茎干 (Stem)
+        float stemMask = 0.0;
+        if (uv.y >= yBase && uv.y <= yTip) {
+          float stemX = getStemX(uv.y, uStemBend, uTime);
+          float distToStem = abs(uv.x - stemX);
+          // 茎干从粗变细
+          float thickness = 0.012 * (1.0 - (uv.y - yBase) * 0.4);
+          stemMask = smoothstep(thickness, thickness - 0.003, distToStem);
+        }
+
+        // 2. 绘制叶片 (Leaves)
+        float leaf1Mask = 0.0;
+        float leaf2Mask = 0.0;
+
+        // 叶片1 (左侧 - 生长于中下段)
+        float yLeaf1 = yBase + 0.22;
+        if (yTip >= yLeaf1) {
+          float stemX1 = getStemX(yLeaf1, uStemBend, uTime);
+          vec2 leafUv1 = uv - vec2(stemX1, yLeaf1);
+          // 向上倾斜30度，向左生长
+          vec2 rotUv1 = rotate2d(-0.4) * leafUv1;
+          
+          float leafGrowth1 = clamp((uGrowth - 0.3) * 3.0, 0.0, 1.0);
+          float leafLen = 0.16 * leafGrowth1;
+          float leafWid = 0.038 * leafGrowth1;
+
+          if (rotUv1.x <= 0.0 && rotUv1.x >= -leafLen) {
+            // 叶片轮廓
+            float distToLeaf = length(vec2((rotUv1.x + leafLen * 0.5) / (leafLen * 0.5), rotUv1.y / leafWid));
+            leaf1Mask = smoothstep(1.0, 0.8, distToLeaf);
+            
+            // 绘制叶脉微观纹理 (Leaf Veins)
+            float veinPattern = sin((rotUv1.x - rotUv1.y) * 90.0) * 0.18 + sin(rotUv1.y * 120.0) * 0.15;
+            leaf1Mask *= (0.85 + veinPattern * leaf1Mask);
+          }
+        }
+
+        // 叶片2 (右侧 - 生长于中上段)
+        float yLeaf2 = yBase + 0.42;
+        if (yTip >= yLeaf2) {
+          float stemX2 = getStemX(yLeaf2, uStemBend, uTime);
+          vec2 leafUv2 = uv - vec2(stemX2, yLeaf2);
+          // 向上倾斜30度，向右生长
+          vec2 rotUv2 = rotate2d(0.4) * leafUv2;
+
+          float leafGrowth2 = clamp((uGrowth - 0.5) * 3.0, 0.0, 1.0);
+          float leafLen = 0.14 * leafGrowth2;
+          float leafWid = 0.034 * leafGrowth2;
+
+          if (rotUv2.x >= 0.0 && rotUv2.x <= leafLen) {
+            float distToLeaf = length(vec2((rotUv2.x - leafLen * 0.5) / (leafLen * 0.5), rotUv2.y / leafWid));
+            leaf2Mask = smoothstep(1.0, 0.8, distToLeaf);
+
+            // 叶脉纹理
+            float veinPattern = sin((rotUv2.x + rotUv2.y) * 90.0) * 0.18 + sin(rotUv2.y * 120.0) * 0.15;
+            leaf2Mask *= (0.85 + veinPattern * leaf2Mask);
+          }
+        }
+
+        // 3. 绘制花朵 (Flower - 处于顶端，最后绽放)
+        float flowerMask = 0.0;
+        float coreMask = 0.0;
+        float flowerGrowth = clamp((uGrowth - 0.78) * 5.0, 0.0, 1.0); // 78%高度后绽放
+
+        float tipX = getStemX(yTip, uStemBend, uTime);
+        vec2 flowerUv = uv - vec2(tipX, yTip);
+
+        if (flowerGrowth > 0.01) {
+          float r = length(flowerUv);
+          float theta = atan(flowerUv.y, flowerUv.x);
+
+          // 花瓣轮廓公式
+          float petalMod = sin(theta * uPetals - uTime * 0.3) * 0.04 * flowerGrowth;
+          float flowerRadius = 0.11 * flowerGrowth + petalMod;
+
+          flowerMask = smoothstep(flowerRadius + 0.02, flowerRadius - 0.02, r);
+
+          // 核心雌蕊发光区域 (Glowing Inner Light)
+          coreMask = smoothstep(0.04 * flowerGrowth, 0.0, r) * 0.95;
+        }
+
+        // 4. 颜色合成管道 (Color Composition)
+        vec3 greenStem = vec3(0.08, 0.42, 0.28); // 柔和的深绿茎叶
+        vec3 greenLeaf = vec3(0.12, 0.55, 0.34); 
+
+        // 基础植物混色
+        vec3 plantCol = mix(vec3(0.0), greenStem, stemMask);
+        plantCol = mix(plantCol, greenLeaf, leaf1Mask);
+        plantCol = mix(plantCol, greenLeaf, leaf2Mask);
+        float plantAlpha = max(stemMask, max(leaf1Mask, leaf2Mask));
+
+        // 花朵色彩混色 (以太发光)
+        vec3 flowerCol = mix(uColorOuter, uColorInner, smoothstep(0.12, 0.0, length(flowerUv)));
+        flowerCol = mix(flowerCol, uColorCenter, coreMask);
+        float flowerAlpha = max(flowerMask, coreMask);
+
+        // 合并植物和花朵
+        if (flowerAlpha > 0.01) {
+          finalCol = mix(plantCol, flowerCol, flowerAlpha);
+          finalAlpha = max(plantAlpha, flowerAlpha);
+        } else {
+          finalCol = plantCol;
+          finalAlpha = plantAlpha;
+        }
+
+        // 加上背景发光阴影
+        vec3 bg = vec3(0.03, 0.035, 0.04) * (1.0 - length(uv) * 0.85);
+
+        // 最终色彩呈现
+        vec3 col = mix(bg, finalCol, finalAlpha * 0.82);
+
+        // 顶端微小的粒子发光散落
+        float particleStrength = 0.0;
+        if (flowerGrowth > 0.4) {
+          for (int i = 0; i < 4; i++) {
+            vec2 pPos = vec2(
+              tipX + sin(float(i) * 1.8 + uTime * 0.4) * 0.08,
+              yTip + cos(float(i) * 2.5 + uTime * 0.5) * 0.08
+            );
+            float dist = length(uv - pPos);
+            particleStrength += smoothstep(0.007, 0.0, dist) * 0.5 * flowerGrowth;
+          }
+        }
+        col += vec3(1.0, 0.9, 0.7) * particleStrength;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `;
+
+    // 状态库：对应不同声音情感的植物基因
+    const EMOTION_DNA = {
+      AMBIENT: {
+        colorInner: new THREE.Color("#F6B8A8"), // 温暖琥珀粉
+        colorOuter: new THREE.Color("#EC4899"), // 柔和玫红
+        colorCenter: new THREE.Color("#FFE8D6"), // 中心暖黄
+        petals: 5.0,
+        bend: 1.2,
+        stateName: "AMBIENT (温暖舒适)"
+      },
+      ALERT: {
+        colorInner: new THREE.Color("#FF3B30"), // 高亮警报红
+        colorOuter: new THREE.Color("#7F1D1D"), // 暗夜干血红
+        colorCenter: new THREE.Color("#FACC15"), // 橙黄闪烁核
+        petals: 8.0, // 刺状花瓣
+        bend: -1.6, // 向反方向弯曲，展示张力
+        stateName: "ALERT (尖锐警报)"
+      },
+      CALM: {
+        colorInner: new THREE.Color("#06B6D4"), // 冰川青蓝
+        colorOuter: new THREE.Color("#3B82F6"), // 寂静冷蓝
+        colorCenter: new THREE.Color("#E0F2FE"), // 清白透光
+        petals: 6.0, // 规则冷色花瓣
+        bend: 0.3, // 接近笔直
+        stateName: "CALM (宁静室内)"
+      }
+    };
+
+    let currentDNAKey = "AMBIENT";
+    let activeDNA = { ...EMOTION_DNA[currentDNAKey] };
+    let transitionMode = "wither"; // 'wither' 凋零新生 / 'morph' 以太融合
+
+    // Three.js Scene Setup
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    
+    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    container.appendChild(renderer.domElement);
+
+    // Uniforms initialization
+    const uniforms = {
+      uTime: { value: 0.0 },
+      uGrowth: { value: 0.0 },
+      uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) },
+      // 基因参数
+      uColorInner: { value: activeDNA.colorInner },
+      uColorOuter: { value: activeDNA.colorOuter },
+      uColorCenter: { value: activeDNA.colorCenter },
+      uPetals: { value: activeDNA.petals },
+      uStemBend: { value: activeDNA.bend }
+    };
+
+    const geometry = new THREE.PlaneGeometry(2, 2);
+    const material = new THREE.ShaderMaterial({
+      vertexShader: vertexShader,
+      fragmentShader: fragmentShader,
+      uniforms: uniforms,
+      depthWrite: false,
+      depthTest: false
+    });
+    
+    const mesh = new THREE.Mesh(geometry, material);
+    scene.add(mesh);
+
+    // Render loop
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      uniforms.uTime.value = clock.getElapsedTime();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    // Resize
+    window.addEventListener('resize', () => {
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      uniforms.uResolution.value.set(window.innerWidth, window.innerHeight);
+    });
+
+    // DNA Panel inspector
+    const dnaState = document.getElementById("dna-state");
+    const dnaPetals = document.getElementById("dna-petals");
+    const dnaBend = document.getElementById("dna-bend");
+    const dnaColor = document.getElementById("dna-color");
+
+    function updateDnaPanel(key, dna) {
+      dnaState.innerText = dna.stateName;
+      dnaPetals.innerText = dna.petals.toFixed(1);
+      dnaBend.innerText = dna.bend.toFixed(1);
+      
+      const hex = "#" + dna.colorInner.getHexString().toUpperCase();
+      dnaColor.innerText = hex;
+      dnaColor.style.color = hex;
+    }
+
+    updateDnaPanel(currentDNAKey, activeDNA);
+
+    // Animation control parameters
+    const animParams = { growth: 0.0 };
+    const statusEl = document.getElementById('status');
+
+    function updateGrowth() {
+      uniforms.uGrowth.value = animParams.growth;
+      if (animParams.growth >= 0.98) {
+        statusEl.innerText = "STATUS: FULLY BLOOMED";
+        statusEl.style.color = "#10b981";
+        statusEl.style.borderColor = "rgba(16, 185, 129, 0.3)";
+      } else if (animParams.growth <= 0.02) {
+        statusEl.innerText = "STATUS: SEED STATE";
+        statusEl.style.color = "#06b6d4";
+        statusEl.style.borderColor = "rgba(6, 182, 212, 0.3)";
+      } else {
+        statusEl.innerText = "STATUS: PLANT GROWING (" + Math.round(animParams.growth * 100) + "%)";
+        statusEl.style.color = "#f59e0b";
+        statusEl.style.borderColor = "rgba(245, 158, 11, 0.3)";
+      }
+    }
+
+    // 初始生长动效
+    gsap.to(animParams, {
+      growth: 1.0,
+      duration: 3.5,
+      ease: "power2.out",
+      onUpdate: updateGrowth
+    });
+
+    // 状态切换按钮点击事件
+    document.getElementById("btn-trigger").addEventListener("click", () => {
+      // 切换下一个 DNA
+      const keys = Object.keys(EMOTION_DNA);
+      const nextIndex = (keys.indexOf(currentDNAKey) + 1) % keys.length;
+      const nextKey = keys[nextIndex];
+      const targetDNA = EMOTION_DNA[nextKey];
+
+      if (transitionMode === "wither") {
+        // 模式1：凋零与新生 (先缩回种子，切换基因，再长大)
+        gsap.to(animParams, {
+          growth: 0.0,
+          duration: 1.5,
+          ease: "power2.in",
+          onUpdate: updateGrowth,
+          onComplete: () => {
+            // 缩回后替换基因
+            currentDNAKey = nextKey;
+            activeDNA = { ...targetDNA };
+            
+            uniforms.uColorInner.value = activeDNA.colorInner;
+            uniforms.uColorOuter.value = activeDNA.colorOuter;
+            uniforms.uColorCenter.value = activeDNA.colorCenter;
+            uniforms.uPetals.value = activeDNA.petals;
+            uniforms.uStemBend.value = activeDNA.bend;
+
+            updateDnaPanel(currentDNAKey, activeDNA);
+
+            // 重新生长出来
+            gsap.to(animParams, {
+              growth: 1.0,
+              duration: 3.2,
+              ease: "power2.out",
+              onUpdate: updateGrowth
+            });
+          }
+        });
+      } else {
+        // 模式2：以太融合 (直接在原地通过插值融合成另一种花朵)
+        currentDNAKey = nextKey;
+        updateDnaPanel(currentDNAKey, targetDNA);
+
+        // 使用 GSAP 平滑插值颜色和弯曲度
+        gsap.to(uniforms.uColorInner.value, { r: targetDNA.colorInner.r, g: targetDNA.colorInner.g, b: targetDNA.colorInner.b, duration: 2.2, ease: "power2.inOut" });
+        gsap.to(uniforms.uColorOuter.value, { r: targetDNA.colorOuter.r, g: targetDNA.colorOuter.g, b: targetDNA.colorOuter.b, duration: 2.2, ease: "power2.inOut" });
+        gsap.to(uniforms.uColorCenter.value, { r: targetDNA.colorCenter.r, g: targetDNA.colorCenter.g, b: targetDNA.colorCenter.b, duration: 2.2, ease: "power2.inOut" });
+        gsap.to(uniforms.uPetals, { value: targetDNA.petals, duration: 2.2, ease: "power2.inOut" });
+        gsap.to(uniforms.uStemBend, { value: targetDNA.bend, duration: 2.2, ease: "power2.inOut" });
+      }
+    });
+
+    // 变换模式按钮切换
+    const btnWither = document.getElementById("btn-wither");
+    const btnMorph = document.getElementById("btn-morph");
+
+    btnWither.addEventListener("click", () => {
+      transitionMode = "wither";
+      btnWither.classList.add("active");
+      btnMorph.classList.remove("active");
+    });
+
+    btnMorph.addEventListener("click", () => {
+      transitionMode = "morph";
+      btnMorph.classList.add("active");
+      btnWither.classList.remove("active");
+    });
+
+  </script>
+</body>
+</html>

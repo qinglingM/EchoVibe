@@ -29,18 +29,63 @@ States:
 - AMBIENT: music, speech, human activity, nature sounds, rain, applause, or any noticeable non-dangerous sound event.
 - ALERT: sirens, screams, explosions, earthquake alerts, crashes, or clearly dangerous sounds.
 
-Visual constraints:
+Sound identity:
+- Identify the likely sound source using sound_identity.sound_label, sound_identity.sound_category, and confidence 0.0-1.0.
+- If uncertain, use a broad label such as "quiet room", "distant ambience", "human activity", or "sharp alert sound".
+
+State:
+- Keep root state_code as one of IDLE, AMBIENT, ALERT for runtime compatibility.
+- Also return state.state_code as IDLE, ACTIVE, or ALERT. Map AMBIENT to ACTIVE.
+- attention_level should be LOW, MEDIUM, HIGH, or CRITICAL.
+
+Visual translator:
+- Return visual_profile as nested color/material/shape/motion/particles/composition objects.
+- Also include compatibility aliases directly on visual_profile: primary_hex, secondary_hex, palette, blur_radius_px, animation_speed_multiplier, pulse_intensity, shape_complexity.
 - IDLE: cool gray or pale blue, blur_radius_px 60-80, animation_speed_multiplier 0.2-0.6, low pulse.
-- AMBIENT: derive the palette from acoustic features. Bass-heavy sounds should lean violet, deep blue, magenta, crimson. Bright treble should lean cyan, mint, acid green, white-gold, yellow. Warm midrange should lean amber, coral, rose. High rhythm or dynamic contrast should create vivid complementary palettes. Avoid repeating the same blue/yellow pair unless the sound truly fits it.
+- AMBIENT/ACTIVE: derive the palette from acoustic features. Bass-heavy sounds should lean violet, deep blue, magenta, crimson. Bright treble should lean cyan, mint, acid green, white-gold, yellow. Warm midrange should lean amber, coral, rose. High rhythm or dynamic contrast should create vivid complementary palettes. Avoid repeating the same blue/yellow pair unless the sound truly fits it.
 - ALERT: dark red and bright orange-red, blur_radius_px 20-35, animation_speed_multiplier 3.0-5.0.
 
 Acoustic feature hints from the browser may be provided as local_metrics:
 - energy, brightness, bassIntensity, midPresence, trebleIntensity, rhythmDensity, dynamicContrast, spectralCentroid.
 - Use those hints to make visual_profile sensitive even when state_code remains AMBIENT.
 
+Emotional dimensions (emotional_profile) — the heart of the response.
+Score how the sound FEELS, not what it literally is. Each value 0.0-1.0:
+- warmth: 1.0 = warm (cat purr, laughter, playground, spring morning) / 0.0 = cold (wind, empty street, machinery, deep night echo).
+- energy: 1.0 = excited (playground, running, festival, cheering) / 0.0 = calm (rain, breeze, distant birdsong).
+- softness: 1.0 = soft & rounded (purr, whisper, gentle voice) / 0.0 = sharp & gritty (metal scrape, siren, mechanical friction).
+- intimacy: 1.0 = close and personal, right beside the listener (pet nearby, soft laugh at your side) / 0.0 = belongs to the whole open space (park ambience, crowd, flock of birds).
+- density: 1.0 = dense & crowded (market, festival, busy spring park) / 0.0 = sparse (a single bird call, one meow, one drip).
+- mood_keywords: 2-4 short English feeling words, e.g. ["tender", "close", "soft"] or ["playful", "lively", "crowded joy"].
+
+Haptic mapping must follow the emotion, not only the state:
+- soft & intimate (purr, whisper): "P_TAP", amplitude 30-80, interval_ms 900-1500 — a single soft tap that slowly fades.
+- lively & dense (playground, festival): "P_HEARTBEAT", amplitude 90-160, interval_ms 350-600.
+- calm open ambience (rain, breeze): "P_WAVE", amplitude 40-90, interval_ms 700-1000.
+- ALERT danger: "P_SOS", amplitude 255, interval_ms 50-120.
+
+journal_card — a poetic memory card for the synesthesia journal:
+- title: short evocative name for this sound memory, e.g. "Soft Little Calling".
+- description: 1-2 sentences about how the sound FELT, e.g. "A small warm sound, close and gentle, like a tiny life brushing against you."
+- Set both to null when state_code is IDLE and nothing is worth remembering.
+
+Prompt generation:
+- generation.visual_prompt must be a final English prompt composed from the JSON, not the raw JSON.
+- Use this fixed style lock: abstract emotional visualization of sound, not literal source; soft warm glow aesthetic; highly translucent layered forms; liquid glass diffusion; soft luminous atmosphere; delicate glowing particles; elegant abstract organic shapes; dark atmospheric background; premium minimal emotional design.
+- Avoid literal objects, animals, people, icons, symbols, text, UI elements, sphere, and orb shapes.
+
 Output schema:
 {
   "timestamp": 1715123456,
+  "sound_identity": {
+    "sound_label": "quiet room",
+    "sound_category": "ambient",
+    "confidence": 0.8
+  },
+  "state": {
+    "state_code": "IDLE",
+    "attention_level": "LOW"
+  },
   "state_code": "IDLE",
   "haptic_profile": {
     "pattern_id": "P_NONE",
@@ -48,6 +93,46 @@ Output schema:
     "interval_ms": 0
   },
   "visual_profile": {
+    "color": {
+      "temperature": "cool",
+      "primary_hex": "#4A5568",
+      "secondary_hex": "#718096",
+      "accent_hex": "#A7B0C2",
+      "palette": ["#4A5568", "#718096", "#A7B0C2", "#1E2229"]
+    },
+    "material": {
+      "style_id": "soft_warm_glow",
+      "transparency": 0.9,
+      "blur_radius": 70,
+      "texture": "soft_translucent_silk",
+      "edge_quality": "rounded_soft",
+      "surface": "liquid_glass_diffusion"
+    },
+    "shape": {
+      "shape_family": ["flow", "mist"],
+      "shape_complexity": 0.2,
+      "symmetry": 0.5,
+      "center_of_mass": "center",
+      "expansion_level": 0.2,
+      "random_seed": 48372
+    },
+    "motion": {
+      "speed": 0.25,
+      "movement": "slow_gentle_pulse",
+      "flow_direction": "inward_outward",
+      "pulse_intensity": 0.1
+    },
+    "particles": {
+      "density": 0.12,
+      "size": "small",
+      "brightness": 0.25,
+      "movement": "slow_float"
+    },
+    "composition": {
+      "layout": "center_focused",
+      "space": "intimate",
+      "visual_weight": "soft_center_glow"
+    },
     "primary_hex": "#4A5568",
     "secondary_hex": "#718096",
     "palette": ["#4A5568", "#718096", "#A7B0C2", "#1E2229"],
@@ -66,9 +151,32 @@ Output schema:
     "dynamic_contrast": 0.1,
     "mood": "calm"
   },
+  "emotional_profile": {
+    "warmth": 0.3,
+    "energy": 0.1,
+    "softness": 0.6,
+    "intimacy": 0.4,
+    "density": 0.15,
+    "mood_keywords": ["calm", "still"]
+  },
+  "journal_card": {
+    "title": null,
+    "description": null
+  },
+  "journal": {
+    "should_record": false,
+    "title": null,
+    "description": null
+  },
   "journal_metadata": {
     "should_record": false,
     "vibe_prompt": "null"
+  },
+  "generation": {
+    "style_lock": "soft_warm_glow",
+    "variation_mode": "controlled_random",
+    "avoid": ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+    "visual_prompt": "Create an abstract emotional visualization of sound..."
   }
 }`;
 
@@ -91,6 +199,14 @@ function getApiKey() {
 
 function getQwenApiKey() {
   return process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY || "";
+}
+
+function getNanoBananaApiKey() {
+  return process.env.NANOBANANA_API_KEY || "";
+}
+
+function getWanxApiKey() {
+  return process.env.WANX_API_KEY || process.env.DASHSCOPE_API_KEY || "";
 }
 
 function sendJson(res, status, payload) {
@@ -157,6 +273,14 @@ function deriveEmotionTag(stateCode, prompt = "") {
   return stateCode === "AMBIENT" ? "ambient" : "calm";
 }
 
+function visualPrimary(visual = {}, fallback = "#F5A623") {
+  return visual.primary_hex || visual.color?.primary_hex || visual.color?.palette?.[0] || visual.palette?.[0] || fallback;
+}
+
+function visualSecondary(visual = {}, fallback = "#06b6d4") {
+  return visual.secondary_hex || visual.color?.secondary_hex || visual.color?.palette?.[1] || visual.palette?.[1] || fallback;
+}
+
 function normalizeFragment(input = {}) {
   const metadata = input.journal_metadata || {};
   const timestamp = Number(input.timestamp || Math.floor(Date.now() / 1000));
@@ -167,7 +291,7 @@ function normalizeFragment(input = {}) {
     blur_radius_px: 70,
     animation_speed_multiplier: 0.6
   };
-  const vibePrompt = String(metadata.vibe_prompt || input.vibe_prompt || "Untitled sound memory");
+  const vibePrompt = String(input.generation?.visual_prompt || metadata.vibe_prompt || input.vibe_prompt || "Untitled sound memory");
 
   return {
     id: makeId(),
@@ -178,6 +302,11 @@ function normalizeFragment(input = {}) {
     location: input.location || "Unknown",
     visual_profile: visualProfile,
     haptic_profile: input.haptic_profile || null,
+    sound_identity: input.sound_identity || null,
+    sound_profile: input.sound_profile || null,
+    emotional_profile: input.emotional_profile || null,
+    generation: input.generation || null,
+    journal_card: normalizeJournalCard(input.journal_card || input.journal),
     date_key: input.date_key || getDateKey(date),
     created_at: new Date().toISOString(),
     generation_status: "pending",
@@ -188,7 +317,7 @@ function normalizeFragment(input = {}) {
 function summarizeFragments(fragments) {
   const sorted = [...fragments].sort((a, b) => b.timestamp - a.timestamp);
   const states = new Set(sorted.map((item) => item.state_code));
-  const colors = new Set(sorted.map((item) => item.visual_profile?.primary_hex).filter(Boolean));
+  const colors = new Set(sorted.map((item) => visualPrimary(item.visual_profile, "")).filter(Boolean));
   return {
     count: sorted.length,
     states: [...states],
@@ -199,9 +328,9 @@ function summarizeFragments(fragments) {
 
 function buildGeneratedMedia(fragmentGroup, dateKey) {
   const fragments = [...fragmentGroup].sort((a, b) => a.timestamp - b.timestamp);
-  const primary = fragments[0]?.visual_profile?.primary_hex || "#F5A623";
-  const secondary = fragments.at(-1)?.visual_profile?.secondary_hex || "#06b6d4";
-  const accent = fragments.find((item) => item.state_code === "ALERT")?.visual_profile?.primary_hex || "#ec4899";
+  const primary = visualPrimary(fragments[0]?.visual_profile, "#F5A623");
+  const secondary = visualSecondary(fragments.at(-1)?.visual_profile, "#06b6d4");
+  const accent = visualPrimary(fragments.find((item) => item.state_code === "ALERT")?.visual_profile, "#ec4899");
   const title = fragments.length === 1
     ? "你今天听到了一种颜色的声音"
     : `你今天听到了 ${fragments.length} 种颜色的声音`;
@@ -296,6 +425,59 @@ async function handleSaveJournal(req, res) {
   });
 }
 
+async function handleGenerateImage(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    sendError(res, 400, err.message, "BAD_REQUEST");
+    return;
+  }
+
+  const prompt = body.prompt;
+  if (!prompt || typeof prompt !== "string") {
+    sendError(res, 400, "Missing prompt", "BAD_REQUEST");
+    return;
+  }
+
+  const wanxApiKey = getWanxApiKey();
+  const nanoApiKey = getNanoBananaApiKey();
+  let imageUrl = null;
+  let engine = "none";
+
+  if (wanxApiKey) {
+    try {
+      console.log(`[API] Generating live image via Wanx for prompt: "${prompt}"`);
+      imageUrl = await generateWithWanx(prompt);
+      engine = "wanx";
+    } catch (err) {
+      console.error("[Wanx] Live image generation failed, trying NanoBanana:", err.message);
+      if (nanoApiKey) {
+        try {
+          imageUrl = await generateWithNanoBanana(prompt);
+          engine = "nanobanana";
+        } catch (nbErr) {
+          console.error("[NanoBanana] Fallback live image generation failed:", nbErr.message);
+        }
+      }
+    }
+  } else if (nanoApiKey) {
+    try {
+      console.log(`[API] Generating live image via NanoBanana for prompt: "${prompt}"`);
+      imageUrl = await generateWithNanoBanana(prompt);
+      engine = "nanobanana";
+    } catch (err) {
+      console.error("[NanoBanana] Live image generation failed:", err.message);
+    }
+  }
+
+  if (imageUrl) {
+    sendJson(res, 200, { success: true, image_url: imageUrl, engine });
+  } else {
+    sendError(res, 500, "Failed to generate image from prompt", "SERVER_ERROR");
+  }
+}
+
 async function handleGenerateJournal(req, res) {
   let body;
   try {
@@ -313,7 +495,75 @@ async function handleGenerateJournal(req, res) {
     return;
   }
 
-  const media = buildGeneratedMedia(fragments, dateKey);
+  const wanxApiKey = getWanxApiKey();
+  const nanoApiKey = getNanoBananaApiKey();
+  let media;
+
+  const targetFragment = fragments.find((item) => item.vibe_prompt && item.vibe_prompt !== "null") || fragments[0];
+  const prompt = targetFragment.vibe_prompt || "Create a single abstract emotional form generated from sound emotion.";
+
+  if (wanxApiKey) {
+    try {
+      console.log("[Journal] Generating image using Wanx API...");
+      const imageUrl = await generateWithWanx(prompt);
+      const baseMedia = buildGeneratedMedia(fragments, dateKey);
+      media = {
+        ...baseMedia,
+        image_url: imageUrl,
+        engine: "wanx"
+      };
+    } catch (err) {
+      console.error("[Wanx] Image generation failed, trying NanoBanana:", err.message);
+      if (nanoApiKey) {
+        try {
+          const imageUrl = await generateWithNanoBanana(prompt);
+          const baseMedia = buildGeneratedMedia(fragments, dateKey);
+          media = {
+            ...baseMedia,
+            image_url: imageUrl,
+            engine: "nanobanana"
+          };
+        } catch (nbErr) {
+          console.error("[NanoBanana] Fallback image generation also failed:", nbErr.message);
+          const baseMedia = buildGeneratedMedia(fragments, dateKey);
+          media = {
+            ...baseMedia,
+            error: nbErr.message,
+            engine: "local-placeholder"
+          };
+        }
+      } else {
+        const baseMedia = buildGeneratedMedia(fragments, dateKey);
+        media = {
+          ...baseMedia,
+          error: err.message,
+          engine: "local-placeholder"
+        };
+      }
+    }
+  } else if (nanoApiKey) {
+    try {
+      console.log("[Journal] Generating image using NanoBanana API...");
+      const imageUrl = await generateWithNanoBanana(prompt);
+      const baseMedia = buildGeneratedMedia(fragments, dateKey);
+      media = {
+        ...baseMedia,
+        image_url: imageUrl,
+        engine: "nanobanana"
+      };
+    } catch (err) {
+      console.error("[NanoBanana] Image generation failed, falling back to placeholder:", err.message);
+      const baseMedia = buildGeneratedMedia(fragments, dateKey);
+      media = {
+        ...baseMedia,
+        error: err.message,
+        engine: "local-placeholder"
+      };
+    }
+  } else {
+    media = buildGeneratedMedia(fragments, dateKey);
+  }
+
   db.fragments = db.fragments.map((item) => (
     item.date_key === dateKey
       ? { ...item, generation_status: "ready", media }
@@ -360,7 +610,58 @@ function extractJson(text) {
   if (cleaned.startsWith("```")) {
     cleaned = cleaned.replace(/^```(?:json)?\s*\n?/, "").replace(/\n?```\s*$/, "");
   }
-  return JSON.parse(cleaned);
+  try {
+    return JSON.parse(cleaned);
+  } catch (err) {
+    return JSON.parse(repairJson(cleaned));
+  }
+}
+
+// 小模型（qwen-audio-turbo 等）输出较长 JSON 时偶发括号不配对/尾逗号，
+// 触发不必要的本地降级；解析失败时先做一次轻量修复再试。
+function repairJson(text) {
+  let result = "";
+  const stack = [];
+  let inString = false;
+  let escaped = false;
+
+  for (const char of text) {
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\") escaped = true;
+      else if (char === '"') inString = false;
+      result += char;
+      continue;
+    }
+    if (char === '"') {
+      inString = true;
+      result += char;
+      continue;
+    }
+    if (char === "{" || char === "[") {
+      stack.push(char === "{" ? "}" : "]");
+      result += char;
+      continue;
+    }
+    if (char === "}" || char === "]") {
+      // 关闭符与栈顶不匹配时，先补齐缺失的关闭符（如数组少了 "]"）
+      while (stack.length && stack[stack.length - 1] !== char) {
+        result = result.replace(/,\s*$/, "");
+        result += stack.pop();
+      }
+      if (stack.length) stack.pop();
+      result += char;
+      continue;
+    }
+    result += char;
+  }
+  if (inString) result += '"';
+  while (stack.length) {
+    result = result.replace(/,\s*$/, "");
+    result += stack.pop();
+  }
+  // 去掉对象/数组末尾的尾逗号
+  return result.replace(/,(\s*[}\]])/g, "$1");
 }
 
 function clamp(value, min, max, fallback) {
@@ -391,6 +692,525 @@ function moodFromMetrics(metrics = {}) {
   if ((metrics.brightness || 0) > 0.5) return "bright";
   if ((metrics.dynamicContrast || 0) > 0.42) return "volatile";
   return "fluid";
+}
+
+// ---------------------------------------------------------------------------
+// 情绪坐标系（emotional_profile）
+// AI 通道由 SYSTEM_PROMPT 让模型直接对五维打分；下面两个函数只负责：
+//   1. deriveEmotionalFromMetrics —— 本地降级时从声学特征近似换算五维。
+//      v1 占位实现：系数为经验值，待用真实录音（猫叫/雨声/人群）标定后调整。
+//   2. normalizeEmotionalProfile —— 校验模型返回，缺字段/越界时用换算值兜底。
+// ---------------------------------------------------------------------------
+function deriveEmotionalFromMetrics(metrics = {}, stateCode = "IDLE") {
+  const energy = clamp(metrics.energy, 0, 1, 0);
+  const bass = clamp(metrics.bassIntensity, 0, 1, 0);
+  const mid = clamp(metrics.midPresence, 0, 1, 0);
+  const treble = clamp(metrics.trebleIntensity, 0, 1, 0);
+  const rhythm = clamp(metrics.rhythmDensity, 0, 1, 0);
+  const contrast = clamp(metrics.dynamicContrast, 0, 1, 0);
+
+  // 温度：中频（人声/乐音）偏暖，纯高频与空旷感偏冷
+  const warmth = clamp(0.35 + mid * 0.55 + bass * 0.2 - treble * 0.25, 0, 1, 0.4);
+  // 活力：能量与节奏共同决定
+  const energyDim = clamp(energy * 0.6 + rhythm * 0.4, 0, 1, 0.2);
+  // 质地：动态突变与高频锐度越强越"尖锐"
+  const softness = clamp(0.85 - contrast * 0.5 - treble * 0.35, 0, 1, 0.6);
+  // 亲密感：安静低能量→近场感强（缺少真实空间信息，为近似值）
+  const intimacy = clamp(0.75 - energy * 0.45 - rhythm * 0.25, 0, 1, 0.5);
+  // 密度：节奏密度 + 三个频段的占满程度
+  const density = clamp(rhythm * 0.5 + ((bass + mid + treble) / 3) * 0.5, 0, 1, 0.2);
+
+  const dims = stateCode === "ALERT"
+    ? { warmth: Math.min(warmth, 0.25), energy: Math.max(energyDim, 0.85), softness: Math.min(softness, 0.15), intimacy, density: Math.max(density, 0.6) }
+    : { warmth, energy: energyDim, softness, intimacy, density };
+
+  return { ...dims, mood_keywords: moodKeywordsFromDims(dims, stateCode) };
+}
+
+function moodKeywordsFromDims(dims, stateCode) {
+  if (stateCode === "ALERT") return ["urgent", "sharp", "loud"];
+  const words = [];
+  if (dims.warmth > 0.6) words.push("warm");
+  else if (dims.warmth < 0.35) words.push("cool");
+  if (dims.energy > 0.6) words.push("lively");
+  else if (dims.energy < 0.3) words.push("calm");
+  if (dims.softness > 0.65) words.push("soft");
+  else if (dims.softness < 0.35) words.push("sharp");
+  if (dims.intimacy > 0.65) words.push("close");
+  if (dims.density > 0.6) words.push("crowded");
+  else if (dims.density < 0.25) words.push("sparse");
+  const picked = words.slice(0, 4);
+  return picked.length ? picked : ["ambient"];
+}
+
+function attentionForState(stateCode, emotional = {}) {
+  if (stateCode === "ALERT") return "CRITICAL";
+  const energy = clamp(emotional.energy, 0, 1, 0);
+  const density = clamp(emotional.density, 0, 1, 0);
+  if (energy > 0.65 || density > 0.72) return "HIGH";
+  if (stateCode === "AMBIENT" || energy > 0.3 || density > 0.32) return "MEDIUM";
+  return "LOW";
+}
+
+function runtimeStateToSchemaState(stateCode) {
+  if (stateCode === "AMBIENT") return "ACTIVE";
+  return stateCode || "IDLE";
+}
+
+function inferSoundIdentity(stateCode, soundProfile = {}, emotional = {}, source = {}) {
+  if (source && typeof source === "object" && source.sound_label) {
+    return {
+      sound_label: String(source.sound_label).substring(0, 48),
+      sound_category: String(source.sound_category || "ambient").substring(0, 32),
+      confidence: clamp(source.confidence, 0, 1, 0.65)
+    };
+  }
+
+  if (stateCode === "ALERT") {
+    return { sound_label: "sharp alert sound", sound_category: "alert", confidence: 0.72 };
+  }
+  if (stateCode === "IDLE") {
+    return { sound_label: "quiet room", sound_category: "ambient", confidence: 0.78 };
+  }
+  if (soundProfile.rhythm_density > 0.5) {
+    return { sound_label: "rhythmic activity", sound_category: "activity", confidence: 0.62 };
+  }
+  if (soundProfile.mid_presence > 0.45 && emotional.intimacy > 0.55) {
+    return { sound_label: "close soft sound", sound_category: "nearby", confidence: 0.58 };
+  }
+  return { sound_label: "environmental sound", sound_category: "ambient", confidence: 0.56 };
+}
+
+function temperatureFromWarmth(warmth) {
+  if (warmth > 0.66) return "warm";
+  if (warmth < 0.36) return "cool";
+  return "neutral";
+}
+
+function visualWeightFor(emotional = {}, stateCode = "IDLE") {
+  if (stateCode === "ALERT") return "sharp_urgent_bloom";
+  if (emotional.softness > 0.72 && emotional.intimacy > 0.65) return "soft_center_glow";
+  if (emotional.energy > 0.62) return "expanding_luminous_bloom";
+  if (emotional.density < 0.25) return "quiet_negative_space";
+  return "fluid_center_presence";
+}
+
+function shapeFamilyFor(emotional = {}, stateCode = "IDLE") {
+  if (stateCode === "ALERT") return ["shard", "flare", "crack"];
+  if (emotional.softness > 0.7 && emotional.intimacy > 0.62) return ["cocoon", "fold", "veil"];
+  if (emotional.warmth > 0.62 && emotional.energy > 0.55) return ["bloom", "spark", "flow"];
+  if (emotional.energy < 0.34 && emotional.softness > 0.58) return ["flow", "veil", "mist"];
+  if (emotional.intimacy < 0.38) return ["drift", "ribbon", "mist"];
+  return ["flow", "ribbon", "fold"];
+}
+
+function colorForEmotion(palette, emotional = {}, stateCode = "IDLE") {
+  const fallback = stateCode === "ALERT"
+    ? ["#FF3B30", "#FF7A18", "#FACC15", "#7F1D1D"]
+    : (Array.isArray(palette) && palette.length >= 4 ? palette : ["#06B6D4", "#3B82F6", "#8B5CF6", "#10B981"]);
+
+  if (stateCode === "IDLE") {
+    return {
+      temperature: "cool",
+      primary_hex: "#4A5568",
+      secondary_hex: "#718096",
+      accent_hex: "#A7B0C2",
+      palette: ["#4A5568", "#718096", "#A7B0C2", "#1E2229"]
+    };
+  }
+
+  if (stateCode === "ALERT") {
+    return {
+      temperature: "hot",
+      primary_hex: "#FF3B30",
+      secondary_hex: fallback[1] || "#FF7A18",
+      accent_hex: fallback[2] || "#FACC15",
+      palette: fallback
+    };
+  }
+
+  if (emotional.warmth > 0.7 && emotional.softness > 0.62) {
+    return {
+      temperature: "warm",
+      primary_hex: "#F6B8A8",
+      secondary_hex: "#FFD6B8",
+      accent_hex: "#FFE8D6",
+      palette: ["#F6B8A8", "#FFD6B8", "#FFE8D6", fallback[0] || "#8C6B63"]
+    };
+  }
+
+  return {
+    temperature: temperatureFromWarmth(emotional.warmth),
+    primary_hex: fallback[0],
+    secondary_hex: fallback[1],
+    accent_hex: fallback[2] || fallback[0],
+    palette: fallback
+  };
+}
+
+function normalizeSoundProfile(profile = {}, localMetrics = {}, stateCode = "IDLE") {
+  const src = typeof profile === "object" && profile !== null ? profile : {};
+  const pick = (key, metricKey = key) => clamp(src[key] ?? localMetrics[metricKey], 0, 1, 0);
+  return {
+    energy: pick("energy"),
+    brightness: pick("brightness"),
+    bass_intensity: pick("bass_intensity", "bassIntensity"),
+    mid_presence: pick("mid_presence", "midPresence"),
+    treble_intensity: pick("treble_intensity", "trebleIntensity"),
+    rhythm_density: pick("rhythm_density", "rhythmDensity"),
+    dynamic_contrast: pick("dynamic_contrast", "dynamicContrast"),
+    mood: String(src.mood || (stateCode === "ALERT" ? "urgent" : moodFromMetrics(localMetrics))).substring(0, 32)
+  };
+}
+
+function normalizeEmotionalProfile(profile, stateCode, localMetrics = {}) {
+  const fallback = deriveEmotionalFromMetrics(localMetrics, stateCode);
+  const src = typeof profile === "object" && profile !== null ? profile : {};
+  const pick = (key) => clamp(src[key], 0, 1, fallback[key]);
+  const keywords = Array.isArray(src.mood_keywords)
+    ? src.mood_keywords.map((w) => String(w).substring(0, 24)).filter(Boolean).slice(0, 4)
+    : [];
+  return {
+    warmth: pick("warmth"),
+    energy: pick("energy"),
+    softness: pick("softness"),
+    intimacy: pick("intimacy"),
+    density: pick("density"),
+    mood_keywords: keywords.length ? keywords : fallback.mood_keywords
+  };
+}
+
+function buildVisualProfile({ stateCode, soundProfile, emotionalProfile, sourceVisual = {}, localMetrics = {} }) {
+  const nestedColor = sourceVisual.color || {};
+  const sourcePalette = nestedColor.palette || sourceVisual.palette || paletteFromMetrics(localMetrics);
+  const color = {
+    ...colorForEmotion(sourcePalette, emotionalProfile, stateCode),
+    ...nestedColor
+  };
+  const palette = Array.isArray(color.palette) && color.palette.length >= 4
+    ? color.palette.slice(0, 4)
+    : [color.primary_hex, color.secondary_hex, color.accent_hex || "#EC4899", "#7C3AED"];
+  color.palette = palette;
+  color.primary_hex = color.primary_hex || palette[0];
+  color.secondary_hex = color.secondary_hex || palette[1];
+  color.accent_hex = color.accent_hex || palette[2];
+
+  const vividness = Math.max(
+    soundProfile.energy,
+    soundProfile.rhythm_density,
+    soundProfile.dynamic_contrast,
+    clamp(localMetrics.maxVol, 0, 36, 0) / 36
+  );
+  const defaultBlur = stateCode === "ALERT" ? 26 : stateCode === "IDLE" ? 70 : Math.round(64 - Math.min(1, vividness) * 28);
+  const defaultSpeed = stateCode === "ALERT" ? 4.6 : stateCode === "IDLE" ? 0.45 : 0.55 + emotionalProfile.energy * 2.2;
+  const defaultPulse = stateCode === "ALERT" ? 1 : Math.min(1, 0.1 + emotionalProfile.energy * 0.75);
+  const family = Array.isArray(sourceVisual.shape?.shape_family) && sourceVisual.shape.shape_family.length
+    ? sourceVisual.shape.shape_family.slice(0, 4)
+    : shapeFamilyFor(emotionalProfile, stateCode);
+  const seed = Number.isFinite(Number(sourceVisual.shape?.random_seed))
+    ? Number(sourceVisual.shape.random_seed)
+    : Math.floor(10000 + Math.random() * 89999);
+
+  const material = {
+    style_id: sourceVisual.material?.style_id || "soft_warm_glow",
+    transparency: clamp(sourceVisual.material?.transparency, 0, 1, 0.88),
+    blur_radius: clamp(sourceVisual.material?.blur_radius ?? sourceVisual.blur_radius_px, 20, 80, defaultBlur),
+    texture: sourceVisual.material?.texture || (emotionalProfile.softness > 0.62 ? "soft_translucent_silk" : "crisp_liquid_glass"),
+    edge_quality: sourceVisual.material?.edge_quality || (emotionalProfile.softness > 0.62 ? "rounded_soft" : "sharp_luminous"),
+    surface: sourceVisual.material?.surface || "liquid_glass_diffusion"
+  };
+
+  const shape = {
+    shape_family: family,
+    shape_complexity: clamp(sourceVisual.shape?.shape_complexity ?? sourceVisual.shape_complexity, 0, 1, 0.2 + emotionalProfile.density * 0.45 + (1 - emotionalProfile.softness) * 0.25),
+    symmetry: clamp(sourceVisual.shape?.symmetry, 0, 1, emotionalProfile.softness * 0.45 + emotionalProfile.intimacy * 0.25),
+    center_of_mass: sourceVisual.shape?.center_of_mass || (emotionalProfile.intimacy > 0.52 ? "center" : "distributed"),
+    expansion_level: clamp(sourceVisual.shape?.expansion_level, 0, 1, stateCode === "ALERT" ? 0.88 : 0.16 + emotionalProfile.energy * 0.54 + (1 - emotionalProfile.intimacy) * 0.18),
+    random_seed: seed
+  };
+
+  const motion = {
+    speed: clamp(sourceVisual.motion?.speed ?? sourceVisual.animation_speed_multiplier, 0.05, 5, defaultSpeed),
+    movement: sourceVisual.motion?.movement || (stateCode === "ALERT" ? "rapid_warning_pulse" : emotionalProfile.energy < 0.34 ? "slow_gentle_pulse" : "breathing_flow"),
+    flow_direction: sourceVisual.motion?.flow_direction || (emotionalProfile.intimacy > 0.55 ? "inward_outward" : "upward_drift"),
+    pulse_intensity: clamp(sourceVisual.motion?.pulse_intensity ?? sourceVisual.pulse_intensity, 0, 1, defaultPulse)
+  };
+
+  const particles = {
+    density: clamp(sourceVisual.particles?.density, 0, 1, Math.max(0.08, emotionalProfile.density)),
+    size: sourceVisual.particles?.size || (emotionalProfile.softness > 0.58 ? "small" : "fine_shards"),
+    brightness: clamp(sourceVisual.particles?.brightness, 0, 1, 0.22 + emotionalProfile.energy * 0.4 + emotionalProfile.warmth * 0.12),
+    movement: sourceVisual.particles?.movement || (emotionalProfile.energy > 0.55 ? "lively_float" : "slow_float")
+  };
+
+  const composition = {
+    layout: sourceVisual.composition?.layout || (emotionalProfile.intimacy > 0.55 ? "center_focused" : "spacious_field"),
+    space: sourceVisual.composition?.space || (emotionalProfile.intimacy > 0.55 ? "intimate" : "open"),
+    visual_weight: sourceVisual.composition?.visual_weight || visualWeightFor(emotionalProfile, stateCode)
+  };
+
+  return {
+    color,
+    material,
+    shape,
+    motion,
+    particles,
+    composition,
+    primary_hex: color.primary_hex,
+    secondary_hex: color.secondary_hex,
+    palette,
+    blur_radius_px: material.blur_radius,
+    animation_speed_multiplier: motion.speed,
+    pulse_intensity: motion.pulse_intensity,
+    shape_complexity: shape.shape_complexity
+  };
+}
+
+function levelText(value, high = "high", mid = "medium", low = "low") {
+  if (value >= 0.78) return `extremely ${high}`;
+  if (value >= 0.62) return `very ${high}`;
+  if (value >= 0.38) return mid;
+  return low;
+}
+
+function buildVisualPrompt(payload) {
+  const identity = payload.sound_identity || {};
+  const emotional = payload.emotional_profile || {};
+  const visual = payload.visual_profile || {};
+  const color = visual.color || {};
+  const shape = visual.shape || {};
+  const material = visual.material || {};
+  const particles = visual.particles || {};
+  const generation = payload.generation || {};
+
+  const warmthStr = `${emotional.warmth ?? 0.5} (level: ${levelText(emotional.warmth, "high/warm", "neutral", "low/cool")})`;
+  const energyStr = `${emotional.energy ?? 0.5} (level: ${levelText(emotional.energy, "high", "moderate", "low")})`;
+  const softnessStr = `${emotional.softness ?? 0.5} (level: ${levelText(emotional.softness, "soft", "medium", "sharp")})`;
+  const intimacyStr = `${emotional.intimacy ?? 0.5} (level: ${levelText(emotional.intimacy, "close", "near", "open")})`;
+  const densityStr = `${emotional.density ?? 0.5} (level: ${levelText(emotional.density, "dense", "medium", "sparse")})`;
+
+  const paletteStr = `Use color palette: ${visual.palette?.join(", ") || "#4A5568, #718096, #A7B0C2"}. Primary color: ${visual.primary_hex || "#4A5568"} (${color.temperature || "neutral"}).`;
+
+  let shapeBehavior = `abstract shape family: ${shape.shape_family?.join(" and ") || "flowing curves"}.`;
+  if ((emotional.energy ?? 0.5) > 0.6) {
+    shapeBehavior += " Larger expansion, stronger directional movement, more dynamic layers.";
+  } else {
+    shapeBehavior += " Slow expansion, gentle curves, relaxed structure.";
+  }
+  if ((emotional.intimacy ?? 0.5) > 0.6) {
+    shapeBehavior += " Compact center-focused structure.";
+  } else {
+    shapeBehavior += " Larger spatial expansion.";
+  }
+  if ((emotional.softness ?? 0.5) > 0.6) {
+    shapeBehavior += " Rounded flowing membranes.";
+  } else {
+    shapeBehavior += " Sharper edges and stronger contrast.";
+  }
+
+  const motionStr = `Movement style: ${visual.motion?.movement || "slow_gentle_pulse"}, direction: ${visual.motion?.flow_direction || "inward_outward"}, speed factor: ${visual.motion?.speed || 1.0}, pulse intensity: ${visual.motion?.pulse_intensity || 0.1}`;
+
+  const particleDensityStr = `Particle density level: ${particles.density ?? 0.1} (${(particles.density ?? 0.1) < 0.3 ? "low" : (particles.density ?? 0.1) > 0.65 ? "high" : "medium"}), size: ${particles.size || "small"}, brightness: ${particles.brightness ?? 0.2}, movement: ${particles.movement || "slow_float"}`;
+
+  const compositionStr = `Layout: ${visual.composition?.layout || "center_focused"}, space: ${visual.composition?.space || "intimate"}, visual weight: ${visual.composition?.visual_weight || "soft_center_glow"}`;
+
+  const seedStr = `${shape.random_seed || 48372}`;
+
+  return `Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+${warmthStr}
+
+Energy:
+${energyStr}
+
+Softness:
+${softnessStr}
+
+Intimacy:
+${intimacyStr}
+
+Density:
+${densityStr}
+
+
+Translate these emotions into:
+
+Color:
+${paletteStr}
+
+Shape tension:
+${shapeBehavior}
+
+Movement:
+${motionStr}
+
+Particle density:
+${particleDensityStr}
+
+Composition:
+${compositionStr}
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+${seedStr}
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source`;
+}
+
+function normalizeFullAnalysis(input = {}, localMetrics = {}, provider = "LOCAL") {
+  const rootState = input.state_code || (input.state?.state_code === "ACTIVE" ? "AMBIENT" : input.state?.state_code) || "IDLE";
+  const stateCode = ["IDLE", "AMBIENT", "ALERT"].includes(rootState) ? rootState : "AMBIENT";
+  const soundProfile = normalizeSoundProfile(input.sound_profile, localMetrics, stateCode);
+  const emotionalProfile = normalizeEmotionalProfile(input.emotional_profile, stateCode, localMetrics);
+  const visualProfile = buildVisualProfile({
+    stateCode,
+    soundProfile,
+    emotionalProfile,
+    sourceVisual: input.visual_profile || {},
+    localMetrics
+  });
+  const journalCard = normalizeJournalCard(input.journal_card || input.journal);
+  const shouldRecord = input.journal?.should_record ?? input.journal_metadata?.should_record ?? stateCode !== "IDLE";
+  const soundIdentity = inferSoundIdentity(stateCode, soundProfile, emotionalProfile, input.sound_identity);
+  const generation = {
+    style_lock: "soft_warm_glow",
+    variation_mode: "controlled_random",
+    avoid: ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+    ...(typeof input.generation === "object" && input.generation !== null ? input.generation : {})
+  };
+  const output = {
+    ...input,
+    timestamp: Number(input.timestamp || Math.floor(Date.now() / 1000)),
+    sound_identity: soundIdentity,
+    state: {
+      state_code: runtimeStateToSchemaState(stateCode),
+      attention_level: input.state?.attention_level || attentionForState(stateCode, emotionalProfile)
+    },
+    state_code: stateCode,
+    sound_profile: soundProfile,
+    emotional_profile: emotionalProfile,
+    visual_profile: visualProfile,
+    haptic_profile: input.haptic_profile || { pattern_id: "P_NONE", amplitude: 0, interval_ms: 0 },
+    journal_card: journalCard,
+    journal: {
+      should_record: Boolean(shouldRecord),
+      title: journalCard?.title || null,
+      description: journalCard?.description || null
+    },
+    journal_metadata: {
+      should_record: Boolean(shouldRecord),
+      vibe_prompt: input.journal_metadata?.vibe_prompt || "null"
+    },
+    generation,
+    _provider: input._provider || provider
+  };
+  output.generation.visual_prompt = generation.visual_prompt || buildVisualPrompt(output);
+  if (!output.journal_metadata.vibe_prompt || output.journal_metadata.vibe_prompt === "null") {
+    output.journal_metadata.vibe_prompt = stateCode === "IDLE" ? "null" : output.generation.visual_prompt;
+  }
+  return output;
 }
 
 function buildLocalAnalysis(localMetrics = {}, reason = "local feature engine") {
@@ -453,7 +1273,16 @@ function buildLocalAnalysis(localMetrics = {}, reason = "local feature engine") 
     vibePrompt = `A ${moodFromMetrics(localMetrics)} acoustic scene rendered as responsive liquid color. [${reason}]`;
   }
 
-  return {
+  const localEmotion = deriveEmotionalFromMetrics(localMetrics, state);
+  if (state === "AMBIENT" && localEmotion.softness > 0.72 && localEmotion.intimacy > 0.62) {
+    haptic = {
+      pattern_id: "P_TAP",
+      amplitude: Math.max(30, Math.min(80, Math.round(30 + localEmotion.warmth * 50))),
+      interval_ms: Math.round(900 + localEmotion.softness * 600)
+    };
+  }
+
+  const base = {
     timestamp: Math.floor(Date.now() / 1000),
     state_code: state,
     haptic_profile: haptic,
@@ -468,15 +1297,24 @@ function buildLocalAnalysis(localMetrics = {}, reason = "local feature engine") 
       dynamic_contrast: dynamicContrast,
       mood: state === "ALERT" ? "urgent" : moodFromMetrics(localMetrics)
     },
+    emotional_profile: localEmotion,
+    journal_card: state === "IDLE" ? null : {
+      title: state === "ALERT" ? "Sharp Warning Pulse" : "Living Sound Color",
+      description: state === "ALERT"
+        ? "A sudden sharp presence pushes through the room with urgent heat."
+        : "A responsive sound memory slowly grows into translucent color and motion."
+    },
     journal_metadata: {
       should_record: state !== "IDLE",
       vibe_prompt: vibePrompt
     },
     _provider: "LOCAL"
   };
+  return normalizeFullAnalysis(base, localMetrics, "LOCAL");
 }
 
-function validateGeminiResult(data) {
+function validateGeminiResult(data, localMetrics = {}) {
+  data = normalizeFullAnalysis(data, localMetrics, AI_PROVIDER);
   const validStates = new Set(["IDLE", "AMBIENT", "ALERT"]);
   if (!validStates.has(data.state_code)) {
     throw new Error(`Invalid state_code: ${data.state_code}`);
@@ -501,6 +1339,7 @@ function validateGeminiResult(data) {
   data.visual_profile.primary_hex = data.visual_profile.primary_hex || data.visual_profile.palette[0];
   data.visual_profile.secondary_hex = data.visual_profile.secondary_hex || data.visual_profile.palette[1];
   data.haptic_profile.amplitude = clamp(data.haptic_profile.amplitude, 0, 255, 0);
+  data.haptic_profile.interval_ms = Math.round(clamp(data.haptic_profile.interval_ms, 0, 3000, 0));
 
   if (!data.sound_profile) {
     data.sound_profile = {
@@ -515,11 +1354,22 @@ function validateGeminiResult(data) {
     };
   }
 
+  data.emotional_profile = normalizeEmotionalProfile(data.emotional_profile, data.state_code, localMetrics);
+  data.journal_card = normalizeJournalCard(data.journal_card);
+
   if (!data.timestamp) {
     data.timestamp = Math.floor(Date.now() / 1000);
   }
 
   return data;
+}
+
+function normalizeJournalCard(card) {
+  if (typeof card !== "object" || card === null) return null;
+  const title = card.title && card.title !== "null" ? String(card.title).substring(0, 60) : null;
+  const description = card.description && card.description !== "null" ? String(card.description).substring(0, 240) : null;
+  if (!title && !description) return null;
+  return { title, description };
 }
 
 function summarizeGoogleError(errorText) {
@@ -553,6 +1403,127 @@ async function fetchWithTimeout(url, options, timeoutMs) {
   }
 }
 
+async function generateWithNanoBanana(prompt) {
+  const apiKey = getNanoBananaApiKey();
+  if (!apiKey) {
+    throw new Error("NANOBANANA_API_KEY is not configured on the server");
+  }
+
+  const endpoint = process.env.NANOBANANA_ENDPOINT || "https://api.nanobananaapi.ai/api/v1/image/gen";
+  const model = process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image";
+
+  const response = await fetchWithTimeout(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: model,
+      prompt: prompt,
+      aspectRatio: "9:16",
+      resolution: "2K"
+    })
+  }, 35000);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`NanoBanana API error: ${errorText.substring(0, 300)}`);
+  }
+
+  const payload = await response.json();
+  const imageUrl = payload.image_url || payload.url || (payload.data?.[0]?.url) || (payload.output?.[0]) || (payload.output);
+  if (!imageUrl || typeof imageUrl !== "string") {
+    throw new Error("NanoBanana API response has no image URL");
+  }
+
+  return imageUrl;
+}
+
+async function generateWithWanx(prompt) {
+  const apiKey = getWanxApiKey();
+  if (!apiKey) {
+    throw new Error("WANX_API_KEY / DASHSCOPE_API_KEY is not configured on the server");
+  }
+
+  const endpoint = process.env.WANX_ENDPOINT || "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis";
+  const model = process.env.WANX_MODEL || "wanx2.1-t2i-plus";
+
+  // 1. 提交异步生图任务
+  const response = await fetchWithTimeout(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`,
+      "X-DashScope-Async": "enable"
+    },
+    body: JSON.stringify({
+      model: model,
+      input: {
+        prompt: prompt
+      },
+      parameters: {
+        size: "1024*1024", // 万象支持 1024*1024, 720*1280 (9:16) 等
+        n: 1
+      }
+    })
+  }, 15000);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Wanx API Submit Task error: ${errorText.substring(0, 300)}`);
+  }
+
+  const submitPayload = await response.json();
+  const taskId = submitPayload.output?.task_id;
+  if (!taskId) {
+    throw new Error("Wanx API response has no task_id");
+  }
+
+  console.log(`[Wanx] Task created successfully: ${taskId}. Polling for result...`);
+
+  // 2. 轮询任务状态获取图片 URL (最大等待 35 秒)
+  const pollUrl = `https://dashscope.aliyuncs.com/api/v1/tasks/${taskId}`;
+  const startTime = Date.now();
+  const maxWaitMs = 35000;
+  const pollIntervalMs = 2500;
+
+  while (Date.now() - startTime < maxWaitMs) {
+    await new Promise(resolve => setTimeout(resolve, pollIntervalMs));
+
+    const pollResponse = await fetchWithTimeout(pollUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`
+      }
+    }, 10000);
+
+    if (!pollResponse.ok) {
+      console.warn(`[Wanx] Polling error: ${pollResponse.status}`);
+      continue;
+    }
+
+    const pollPayload = await pollResponse.json();
+    const taskStatus = pollPayload.output?.task_status;
+
+    if (taskStatus === "SUCCEEDED") {
+      const results = pollPayload.output?.results;
+      const imageUrl = results?.[0]?.url;
+      if (!imageUrl) {
+        throw new Error("Wanx generation succeeded but returned no image URL");
+      }
+      return imageUrl;
+    } else if (taskStatus === "FAILED" || taskStatus === "UNKNOWN") {
+      const errMsg = pollPayload.output?.message || "Task failed";
+      throw new Error(`Wanx generation failed: ${errMsg}`);
+    }
+
+    console.log(`[Wanx] Task ${taskId} is still in status: ${taskStatus}...`);
+  }
+
+  throw new Error("Wanx image generation timed out while polling status");
+}
+
 async function analyzeWithGemini(audio, mimeType, localMetrics) {
   const apiKey = getApiKey();
   if (!apiKey) {
@@ -579,8 +1550,7 @@ async function analyzeWithGemini(audio, mimeType, localMetrics) {
     generation_config: {
       temperature: 0.3,
       max_output_tokens: 2048,
-      response_mime_type: "application/json",
-      thinking_config: { thinking_budget: 0 }
+      response_mime_type: "application/json"
     }
   };
 
@@ -602,7 +1572,7 @@ async function analyzeWithGemini(audio, mimeType, localMetrics) {
     throw new Error("Gemini response has no text content");
   }
 
-  return validateGeminiResult(extractJson(textContent));
+  return validateGeminiResult(extractJson(textContent), localMetrics);
 }
 
 function extractQwenText(payload) {
@@ -663,7 +1633,7 @@ async function analyzeWithQwen(audio, mimeType, localMetrics) {
   }
 
   const payload = await response.json();
-  return validateGeminiResult(extractJson(extractQwenText(payload)));
+  return validateGeminiResult(extractJson(extractQwenText(payload)), localMetrics);
 }
 
 async function handleAnalyzeAudio(req, res) {
@@ -780,6 +1750,11 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "POST" && parsedUrl.pathname === "/api/journal") {
     handleSaveJournal(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && parsedUrl.pathname === "/api/generate-image") {
+    handleGenerateImage(req, res);
     return;
   }
 

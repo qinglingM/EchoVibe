@@ -34,6 +34,17 @@
   --haptic-speed: 2s;
   --haptic-pulse-scale: 1;
 
+  /* Visual Translator Properties (sound schema -> visual growth) */
+  --visual-expansion: 0.2;
+  --visual-symmetry: 0.45;
+  --visual-complexity: 0.25;
+  --visual-pulse: 0.15;
+  --visual-particle-density: 0.12;
+  --visual-transparency: 0.88;
+  --visual-grow-scale: 0.94;
+  --visual-edge-softness: 0.82;
+  --visual-layout-spread: 0;
+
   /* Fonts */
   --font-sans: 'Outfit', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
@@ -223,16 +234,25 @@ body, html {
 
 .blob {
   position: absolute;
-  border-radius: 50%;
+  border-radius:
+    calc(42% + var(--visual-symmetry, 0.45) * 26%)
+    calc(58% - var(--visual-symmetry, 0.45) * 18%)
+    calc(50% + var(--visual-complexity, 0.25) * 22%)
+    calc(50% - var(--visual-complexity, 0.25) * 12%);
   filter: blur(calc(var(--glass-blur) * 0.78));
   opacity: var(--blob-opacity);
-  transition: background-color 1.2s ease, opacity 1.2s ease;
+  transform-origin: center;
+  transition:
+    background-color 1.8s ease,
+    opacity 1.8s ease,
+    border-radius 2.4s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 1.8s ease;
 }
 
 /* Primary Blob */
 .blob-primary {
-  width: 45vw;
-  height: 45vw;
+  width: calc(36vw + var(--visual-expansion, 0.2) * 18vw);
+  height: calc(36vw + var(--visual-expansion, 0.2) * 18vw);
   background-color: var(--blob-c1);
   top: 15%;
   left: 10%;
@@ -241,8 +261,8 @@ body, html {
 
 /* Secondary Blob */
 .blob-secondary {
-  width: 40vw;
-  height: 40vw;
+  width: calc(32vw + var(--visual-expansion, 0.2) * 16vw);
+  height: calc(32vw + var(--visual-expansion, 0.2) * 16vw);
   background-color: var(--blob-c2);
   bottom: 15%;
   right: 10%;
@@ -251,8 +271,8 @@ body, html {
 
 /* Tertiary Blob (derives color from --blob-c3 for depth) */
 .blob-tertiary {
-  width: 35vw;
-  height: 35vw;
+  width: calc(28vw + var(--visual-expansion, 0.2) * 15vw);
+  height: calc(28vw + var(--visual-expansion, 0.2) * 15vw);
   background-color: var(--blob-c3);
   top: 40%;
   left: 45%;
@@ -349,25 +369,79 @@ body, html {
   position: relative;
   width: 320px;
   height: 320px;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  background:
+    radial-gradient(circle at 35% 25%, rgba(255, 255, 255, calc(0.035 + var(--visual-transparency, 0.88) * 0.04)), transparent 34%),
+    var(--glass-bg);
+  /* softness → 边缘质地：柔软时边线几乎融化，尖锐时边线清晰锐利 */
+  border: 1px solid rgba(255, 255, 255, calc(0.06 + (1 - var(--emo-softness, 0.6)) * 0.42));
   backdrop-filter: blur(var(--glass-blur)) saturate(160%);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
-  border-radius: 60% 40% 60% 40% / 40% 60% 40% 60%;
+  border-radius:
+    calc(50% + var(--visual-symmetry, 0.45) * 13%)
+    calc(50% - var(--visual-symmetry, 0.45) * 11%)
+    calc(48% + var(--visual-complexity, 0.25) * 18%)
+    calc(52% - var(--visual-complexity, 0.25) * 10%)
+    /
+    calc(44% + var(--visual-complexity, 0.25) * 16%)
+    calc(56% - var(--visual-symmetry, 0.45) * 12%)
+    calc(46% + var(--visual-symmetry, 0.45) * 14%)
+    calc(54% - var(--visual-complexity, 0.25) * 10%);
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
   padding: 40px;
-  transform: scale(var(--glass-scale));
+  /* intimacy → 构图：亲密时视窗收小贴近身体，开放时向四周铺开 */
+  transform: scale(calc(var(--glass-scale) * var(--visual-grow-scale, 0.94) * (1.14 - var(--emo-intimacy, 0.5) * 0.3)));
+  /* softness → 外沿光晕：柔软时是大而模糊的绒毛光，尖锐时收紧成一圈利落的边光 */
+  box-shadow: 0 0 calc(14px + var(--emo-softness, 0.6) * 66px)
+              calc(var(--emo-softness, 0.6) * 14px)
+              var(--emo-tint-soft, rgba(255, 255, 255, 0.04));
   transition: border-radius 1.2s cubic-bezier(0.25, 0.8, 0.25, 1),
               background 0.8s ease,
-              border-color 0.8s ease,
+              border-color 1.2s ease,
+              box-shadow 1.5s ease,
               backdrop-filter 0.8s ease,
               -webkit-backdrop-filter 0.8s ease,
-              transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  animation: morphLens 18s infinite ease-in-out alternate;
+              transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  /* softness → 形变节奏：柔软时缓慢融化，尖锐时快速不安 */
+  animation: morphLens calc(6s + var(--emo-softness, 0.6) * 14s - var(--visual-pulse, 0.15) * 3s) infinite ease-in-out alternate;
   overflow: hidden;
+}
+
+.glass-lens-wrapper.visual-growing .glass-lens {
+  animation:
+    growEmotionalForm 2.6s cubic-bezier(0.16, 1, 0.3, 1) both,
+    morphLens calc(6s + var(--emo-softness, 0.6) * 14s - var(--visual-pulse, 0.15) * 3s) infinite ease-in-out alternate 2.6s;
+}
+
+@keyframes growEmotionalForm {
+  0% {
+    opacity: 0.45;
+    transform: scale(calc(var(--glass-scale) * 0.72));
+    filter: blur(16px) saturate(90%);
+    border-radius: 50%;
+  }
+  45% {
+    opacity: 0.82;
+    transform: scale(calc(var(--glass-scale) * (0.9 + var(--visual-expansion, 0.2) * 0.12)));
+    filter: blur(5px) saturate(135%);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(calc(var(--glass-scale) * var(--visual-grow-scale, 0.94) * (1.14 - var(--emo-intimacy, 0.5) * 0.3)));
+    filter: blur(0) saturate(160%);
+  }
+}
+
+/* energy → 呼吸/扩张：活力越高，呼吸越快、幅度越大 */
+.glass-lens-wrapper {
+  animation: emoBreath calc(7s - var(--emo-energy, 0.3) * 5s) ease-in-out infinite;
+}
+
+@keyframes emoBreath {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(calc(1.006 + var(--emo-energy, 0.3) * 0.05)); }
 }
 
 @keyframes morphLens {
@@ -943,6 +1017,16 @@ body, html {
     #090b10;
 }
 
+.journal-card-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
 .journal-media-placeholder::before {
   content: "";
   position: absolute;
@@ -1111,11 +1195,32 @@ body, html {
 
 .journal-modal-media {
   min-height: 460px;
+  position: relative;
   background:
     radial-gradient(circle at 20% 18%, var(--modal-c1), transparent 32%),
     radial-gradient(circle at 80% 24%, var(--modal-c2), transparent 34%),
     radial-gradient(circle at 50% 85%, var(--modal-c3), transparent 38%),
     #07080a;
+}
+
+.journal-modal-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* Three.js growth animation canvas */
+.growth-canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 1;
+  pointer-events: none;
 }
 
 .journal-modal-body {
@@ -1553,4 +1658,61 @@ body, html {
 @keyframes slideWarningDown {
   from { transform: translateY(-20px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
+}
+
+/* ==========================================================================
+   情绪坐标系渲染通道（声音情绪翻译器 v1）
+   五维情绪值由 app.js applyEmotionalProfile 写入 --emo-* 变量
+   ========================================================================== */
+
+/* density/intimacy → 粒子层：位于流体色块与触觉圈之上、玻璃视窗之下 */
+.particle-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* warmth → 色温遮罩：暖→琥珀光晕，冷→蓝灰清光；
+   intimacy 同时控制光晕铺开范围（亲密收拢，开放铺满） */
+.radar-workspace::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 46%,
+    var(--emo-tint-soft, transparent) 0%,
+    transparent calc(30% + (1 - var(--emo-intimacy, 0.5)) * 55%)
+  );
+  mix-blend-mode: screen;
+  transition: opacity 1.5s ease;
+}
+
+/* 情绪天气关键词 */
+.mood-keywords {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 22px;
+}
+
+.mood-chip {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.05);
+  animation: chipFadeIn 0.8s ease both;
+}
+
+@keyframes chipFadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
 }
