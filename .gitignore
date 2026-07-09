@@ -77,3 +77,4 @@ config.js
 
 # dataconnect generated files
 .dataconnect
+.data

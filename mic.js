@@ -20,6 +20,8 @@ class MicrophoneCapture {
     this.analyser = null;
     this.volumeIntervalId = null;
     this.volumeHistory = [];
+    this.featureHistory = [];
+    this.previousLevel = 0;
   }
 
   /**
@@ -35,8 +37,9 @@ class MicrophoneCapture {
         audio: {
           sampleRate: ECHOV_CONFIG.MIC.SAMPLE_RATE,
           channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false
         }
       });
 
@@ -49,8 +52,10 @@ class MicrophoneCapture {
       this.audioContext = new AudioCtx();
       const source = this.audioContext.createMediaStreamSource(this.stream);
       this.analyser = this.audioContext.createAnalyser();
-      this.analyser.fftSize = 256;
-      this.analyser.smoothingTimeConstant = 0.65;
+      this.analyser.fftSize = ECHOV_CONFIG.MIC.FFT_SIZE || 2048;
+      this.analyser.smoothingTimeConstant = ECHOV_CONFIG.MIC.SMOOTHING ?? 0.22;
+      this.analyser.minDecibels = -90;
+      this.analyser.maxDecibels = -10;
       source.connect(this.analyser);
 
       if (this.audioContext.state === "suspended") {
@@ -58,6 +63,8 @@ class MicrophoneCapture {
       }
 
       this.volumeHistory = [];
+      this.featureHistory = [];
+      this.previousLevel = 0;
       const bufferLength = this.analyser.frequencyBinCount;
       const frequencyData = new Uint8Array(bufferLength);
       const timeDomainData = new Uint8Array(this.analyser.fftSize);
@@ -75,15 +82,18 @@ class MicrophoneCapture {
           rmsSum += centered * centered;
         }
         const rms = Math.sqrt(rmsSum / timeDomainData.length);
-        const level = Math.min(100, rms * 180);
+        const level = Math.min(100, rms * 280);
         const spectrum = this._buildSpectrumBands(frequencyData, 8);
+        const spectral = this._extractSpectralFeatures(frequencyData, level);
 
         this.volumeHistory.push(level);
+        this.featureHistory.push(spectral);
+        this.previousLevel = level;
 
         if (this.onVolumeChange) {
-          this.onVolumeChange({ level, rms, spectrum });
+          this.onVolumeChange({ level, rms, spectrum, ...spectral });
         }
-      }, 100);
+      }, 80);
 
       // 开始第一轮录音
       this._startRecordingCycle();
@@ -133,6 +143,8 @@ class MicrophoneCapture {
     }
     this.analyser = null;
     this.volumeHistory = [];
+    this.featureHistory = [];
+    this.previousLevel = 0;
 
     this._emitStatus("inactive");
     console.log("[Mic] 拾音已停止");
@@ -177,12 +189,14 @@ class MicrophoneCapture {
           // 计算这段录音周期的平均和最大音量特征
           const avgVol = this.volumeHistory.length ? (this.volumeHistory.reduce((a, b) => a + b, 0) / this.volumeHistory.length) : 0;
           const maxVol = this.volumeHistory.length ? Math.max(...this.volumeHistory) : 0;
+          const localFeatures = this._summarizeFeatureHistory(avgVol, maxVol);
 
-          console.log(`[Mic] 音频就绪: ${(blob.size / 1024).toFixed(1)}KB, ${actualMime} (AvgVol: ${avgVol.toFixed(1)}, MaxVol: ${maxVol.toFixed(1)})`);
+          console.log(`[Mic] 音频就绪: ${(blob.size / 1024).toFixed(1)}KB, ${actualMime} (AvgVol: ${avgVol.toFixed(1)}, MaxVol: ${maxVol.toFixed(1)}, Energy: ${localFeatures.energy.toFixed(2)}, Brightness: ${localFeatures.brightness.toFixed(2)})`);
           this.volumeHistory = []; // 清空以便下一轮重新累加
+          this.featureHistory = [];
 
           if (this.onAudioReady) {
-            this.onAudioReady(base64, actualMime, { avgVol, maxVol });
+            this.onAudioReady(base64, actualMime, { avgVol, maxVol, ...localFeatures });
           }
         } catch (err) {
           console.error("[Mic] Base64 编码失败:", err);
@@ -273,6 +287,75 @@ class MicrophoneCapture {
     }
 
     return bands;
+  }
+
+  _extractSpectralFeatures(frequencyData, level) {
+    const nyquist = (this.audioContext?.sampleRate || ECHOV_CONFIG.MIC.SAMPLE_RATE || 44100) / 2;
+    const bucketCount = frequencyData.length;
+    const bandEnergy = (fromHz, toHz) => {
+      const start = Math.max(0, Math.floor((fromHz / nyquist) * bucketCount));
+      const end = Math.min(bucketCount, Math.ceil((toHz / nyquist) * bucketCount));
+      let sum = 0;
+      let count = 0;
+      for (let i = start; i < end; i++) {
+        sum += frequencyData[i] / 255;
+        count++;
+      }
+      return count ? sum / count : 0;
+    };
+
+    const bass = bandEnergy(20, 250);
+    const lowMid = bandEnergy(250, 900);
+    const mid = bandEnergy(900, 2400);
+    const treble = bandEnergy(2400, 9000);
+
+    let weighted = 0;
+    let total = 0;
+    for (let i = 1; i < bucketCount; i++) {
+      const value = frequencyData[i] / 255;
+      weighted += value * (i / bucketCount);
+      total += value;
+    }
+
+    const centroid = total ? weighted / total : 0;
+    const brightness = Math.min(1, (treble * 0.65 + centroid * 0.7));
+    const bassIntensity = Math.min(1, bass * 1.4);
+    const midPresence = Math.min(1, (lowMid + mid) * 0.8);
+    const rhythm = Math.min(1, Math.abs(level - this.previousLevel) / 14);
+    const contrast = Math.min(1, Math.max(0, level - this.previousLevel) / 20);
+    const energy = Math.min(1, (level / 34) * 0.5 + bass * 0.2 + midPresence * 0.18 + treble * 0.12);
+
+    return {
+      energy,
+      brightness,
+      bassIntensity,
+      midPresence,
+      trebleIntensity: Math.min(1, treble * 1.45),
+      rhythmDensity: rhythm,
+      dynamicContrast: contrast,
+      spectralCentroid: centroid
+    };
+  }
+
+  _summarizeFeatureHistory(avgVol, maxVol) {
+    const features = this.featureHistory;
+    const avg = (key) => features.length
+      ? features.reduce((sum, item) => sum + (item[key] || 0), 0) / features.length
+      : 0;
+    const max = (key) => features.length
+      ? Math.max(...features.map(item => item[key] || 0))
+      : 0;
+
+    return {
+      energy: Math.min(1, Math.max(avg("energy"), maxVol / 42)),
+      brightness: avg("brightness"),
+      bassIntensity: avg("bassIntensity"),
+      midPresence: avg("midPresence"),
+      trebleIntensity: avg("trebleIntensity"),
+      rhythmDensity: Math.max(avg("rhythmDensity"), max("rhythmDensity") * 0.75),
+      dynamicContrast: Math.max(avg("dynamicContrast"), (maxVol - avgVol) / 34),
+      spectralCentroid: avg("spectralCentroid")
+    };
   }
 
   /**

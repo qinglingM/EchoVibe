@@ -7,6 +7,7 @@ class VibeStorage {
   constructor() {
     this.db = null;
     this.isInitialized = false;
+    this.serverAvailable = true;
     this.todayCount = 0;
     this.MAX_DAILY_FRAGMENTS = 5;
   }
@@ -61,6 +62,9 @@ class VibeStorage {
    * @returns {Promise<boolean>} 是否成功写入
    */
   async saveVibeFragment(geminiData, location = "Unknown") {
+    const serverSaved = await this._saveVibeFragmentToServer(geminiData, location);
+    if (serverSaved !== null) return serverSaved;
+
     // 如果 Firebase 未初始化或不应记录，直接跳过
     if (!this.isInitialized || !this.db) {
       console.log("[Storage] Firebase 未配置，跳过存储。碎片数据:", geminiData.journal_metadata?.vibe_prompt);
@@ -82,8 +86,12 @@ class VibeStorage {
         timestamp: geminiData.timestamp || Math.floor(Date.now() / 1000),
         state_code: geminiData.state_code,
         vibe_prompt: geminiData.journal_metadata.vibe_prompt,
+        emotion_tag: this._deriveEmotionTag(geminiData),
         location: location,
         visual_profile: geminiData.visual_profile,
+        haptic_profile: geminiData.haptic_profile,
+        generation_status: "pending",
+        media: null,
         created_at: firebase.firestore.FieldValue.serverTimestamp(),
         date_key: this._getTodayKey()
       };
@@ -124,6 +132,9 @@ class VibeStorage {
    * @returns {Promise<Array>}
    */
   async getTodayFragments() {
+    const serverFragments = await this.getFragmentsByDate(this._getTodayKey());
+    if (serverFragments) return serverFragments;
+
     if (!this.isInitialized || !this.db) return [];
 
     try {
@@ -146,5 +157,87 @@ class VibeStorage {
   _getTodayKey() {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  async getFragmentsByDate(dateKey = this._getTodayKey()) {
+    try {
+      const response = await fetch(`/api/journal?date=${encodeURIComponent(dateKey)}`);
+      if (!response.ok) throw new Error(`Journal API ${response.status}`);
+      const payload = await response.json();
+      this.todayCount = payload.summary?.count || 0;
+      this.MAX_DAILY_FRAGMENTS = payload.max_daily_fragments || this.MAX_DAILY_FRAGMENTS;
+      return payload.fragments || [];
+    } catch (err) {
+      console.warn("[Storage] 本地日记 API 查询失败，尝试 Firebase:", err.message);
+      this.serverAvailable = false;
+      return null;
+    }
+  }
+
+  async getMonthSummary(monthKey) {
+    try {
+      const response = await fetch(`/api/journal/month?month=${encodeURIComponent(monthKey)}`);
+      if (!response.ok) throw new Error(`Journal month API ${response.status}`);
+      return await response.json();
+    } catch (err) {
+      console.warn("[Storage] 月视图查询失败:", err.message);
+      return { month: monthKey, days: {} };
+    }
+  }
+
+  async generateDailyMedia(dateKey = this._getTodayKey()) {
+    const response = await fetch("/api/journal/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ date_key: dateKey })
+    });
+
+    if (!response.ok) {
+      const payload = await response.json().catch(() => ({}));
+      throw new Error(payload.error?.message || `Generate API ${response.status}`);
+    }
+
+    return response.json();
+  }
+
+  async _saveVibeFragmentToServer(geminiData, location) {
+    if (!geminiData.journal_metadata?.should_record) return false;
+
+    try {
+      const response = await fetch("/api/journal", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...geminiData,
+          location,
+          emotion_tag: this._deriveEmotionTag(geminiData)
+        })
+      });
+
+      if (!response.ok) throw new Error(`Journal API ${response.status}`);
+      const payload = await response.json();
+      this.todayCount = payload.today_count ?? this.todayCount;
+      this.MAX_DAILY_FRAGMENTS = payload.max_daily_fragments || this.MAX_DAILY_FRAGMENTS;
+      if (!payload.saved) {
+        console.log("[Storage] 本地日记未写入:", payload.reason);
+        return false;
+      }
+      console.log(`[Storage] 本地日记已写入 (${this.todayCount}/${this.MAX_DAILY_FRAGMENTS})`);
+      return true;
+    } catch (err) {
+      console.warn("[Storage] 本地日记 API 写入失败，尝试 Firebase:", err.message);
+      this.serverAvailable = false;
+      return null;
+    }
+  }
+
+  _deriveEmotionTag(geminiData) {
+    const state = geminiData.state_code;
+    const prompt = String(geminiData.journal_metadata?.vibe_prompt || "").toLowerCase();
+    if (state === "ALERT") return "urgent";
+    if (prompt.includes("music") || prompt.includes("warm") || prompt.includes("amber")) return "warm";
+    if (prompt.includes("rain") || prompt.includes("blue") || prompt.includes("river")) return "clear";
+    if (prompt.includes("crowd") || prompt.includes("street") || prompt.includes("chatter")) return "lively";
+    return state === "AMBIENT" ? "ambient" : "calm";
   }
 }

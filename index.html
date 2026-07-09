@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260709-0042">
+  <link rel="stylesheet" href="style.css?v=20260709-0047">
 </head>
 <body class="theme-dark">
   <!-- 全屏应用容器 -->
@@ -136,36 +136,63 @@
       </button>
     </nav>
 
-    <!-- 6. 日记本抽屉模块 (Journal Mock Gallery - Click tab to reveal) -->
+    <!-- 6. 日记本 / 音频日历模块 -->
     <div class="journal-drawer" id="journalDrawer">
       <div class="journal-header">
-        <h2>通感日记</h2>
-        <p>AI Generative Synesthesia Journal</p>
+        <div>
+          <h2>音频日历</h2>
+          <p id="journalSubtitle">AI Generative Synesthesia Journal</p>
+        </div>
+        <button class="journal-icon-btn" id="btnNotifyJournal" title="开启生成提醒">
+          <span>·</span>
+        </button>
       </div>
-      <div class="journal-gallery">
-        <!-- Card 1 -->
-        <div class="journal-card">
-          <div class="journal-media-placeholder color-amber-pink">
-            <div class="play-btn"></div>
+
+      <div class="journal-calendar-panel">
+        <div class="journal-month-row">
+          <button class="journal-icon-btn" id="btnPrevMonth" title="上个月">‹</button>
+          <div>
+            <div class="journal-month-label" id="journalMonthLabel">2026.07</div>
+            <div class="journal-day-label" id="journalDayLabel">今日声音碎片</div>
           </div>
-          <div class="journal-info">
-            <span class="j-date">今天 14:30</span>
-            <span class="j-loc">法国 · 巴黎街头</span>
-            <p class="j-prompt">"悠扬的手风琴，像一杯温热甜腻的琥珀色流体..."</p>
+          <button class="journal-icon-btn" id="btnNextMonth" title="下个月">›</button>
+        </div>
+        <div class="journal-weekdays">
+          <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+        </div>
+        <div class="journal-calendar-grid" id="journalCalendarGrid"></div>
+      </div>
+
+      <div class="journal-actions">
+        <div class="journal-count-pill" id="journalCountPill">0 / 5 fragments</div>
+        <button class="journal-action-btn" id="btnGenerateJournal">生成今日卡片</button>
+      </div>
+
+      <div class="journal-gallery" id="journalGallery"></div>
+
+      <div class="journal-empty" id="journalEmpty">
+        <div class="journal-empty-orb"></div>
+        <h3>今天还没有可回看的声音</h3>
+        <p>打开实时拾音模式，Gemini 判定有情绪价值的片段会自动沉淀到这里。</p>
+      </div>
+    </div>
+
+    <div class="journal-modal" id="journalModal" aria-hidden="true">
+      <div class="journal-modal-backdrop" id="journalModalBackdrop"></div>
+      <article class="journal-modal-card">
+        <button class="journal-modal-close" id="btnCloseJournalModal" title="关闭">×</button>
+        <div class="journal-modal-media" id="journalModalMedia"></div>
+        <div class="journal-modal-body">
+          <div class="journal-modal-kicker" id="journalModalKicker">SOUND MEMORY</div>
+          <h2 id="journalModalTitle">Untitled</h2>
+          <p id="journalModalPrompt"></p>
+          <div class="journal-modal-meta" id="journalModalMeta"></div>
+          <div class="journal-modal-actions">
+            <button class="journal-action-btn" id="btnShareJournal">分享卡片</button>
+            <button class="journal-secondary-btn" id="btnDownloadJournal">导出 3:4 PNG</button>
           </div>
         </div>
-        <!-- Card 2 -->
-        <div class="journal-card">
-          <div class="journal-media-placeholder color-blue-cyan">
-            <div class="play-btn"></div>
-          </div>
-          <div class="journal-info">
-            <span class="j-date">昨天 09:15</span>
-            <span class="j-loc">法国 · 塞纳河畔</span>
-            <p class="j-prompt">"清凉的雨声与轮船笛鸣，融汇成青蓝交织的宁静水波..."</p>
-          </div>
-        </div>
-      </div>
+      </article>
     </div>
   </div>
 
@@ -305,10 +332,10 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
 
   <!-- EchoVibe 模块 (按依赖顺序) -->
-  <script src="config.js?v=20260709-0042"></script>
-  <script src="mic.js?v=20260709-0042"></script>
-  <script src="gemini.js?v=20260709-0042"></script>
-  <script src="storage.js?v=20260709-0042"></script>
-  <script src="app.js?v=20260709-0042"></script>
+  <script src="config.js?v=20260709-0047"></script>
+  <script src="mic.js?v=20260709-0047"></script>
+  <script src="gemini.js?v=20260709-0047"></script>
+  <script src="storage.js?v=20260709-0047"></script>
+  <script src="app.js?v=20260709-0047"></script>
 </body>
 </html>

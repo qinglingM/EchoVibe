@@ -73,6 +73,53 @@ function deriveTertiaryColor(hex) {
   return `#${darken(r).toString(16).padStart(2, '0')}${darken(g).toString(16).padStart(2, '0')}${darken(b).toString(16).padStart(2, '0')}`;
 }
 
+function clamp01(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 0;
+  return Math.max(0, Math.min(1, number));
+}
+
+function hexToRgb(hex) {
+  const fallback = { r: 255, g: 255, b: 255 };
+  if (!hex || !hex.startsWith("#") || hex.length < 7) return fallback;
+  return {
+    r: parseInt(hex.slice(1, 3), 16),
+    g: parseInt(hex.slice(3, 5), 16),
+    b: parseInt(hex.slice(5, 7), 16)
+  };
+}
+
+function rgbToHex({ r, g, b }) {
+  return `#${Math.round(r).toString(16).padStart(2, "0")}${Math.round(g).toString(16).padStart(2, "0")}${Math.round(b).toString(16).padStart(2, "0")}`;
+}
+
+function mixHex(a, b, t) {
+  const ratio = clamp01(t);
+  const ca = hexToRgb(a);
+  const cb = hexToRgb(b);
+  return rgbToHex({
+    r: ca.r + (cb.r - ca.r) * ratio,
+    g: ca.g + (cb.g - ca.g) * ratio,
+    b: ca.b + (cb.b - ca.b) * ratio
+  });
+}
+
+function paletteFromAudio(metrics = {}) {
+  const bass = clamp01(metrics.bassIntensity);
+  const mid = clamp01(metrics.midPresence);
+  const treble = clamp01(metrics.trebleIntensity);
+  const bright = clamp01(metrics.brightness);
+  const rhythm = clamp01(metrics.rhythmDensity);
+  const contrast = clamp01(metrics.dynamicContrast);
+
+  if (bass > 0.46 && treble > 0.32) return ["#7C3AED", "#06B6D4", "#FACC15", "#EC4899"];
+  if (bass > 0.5) return ["#1E1B4B", "#7C2D12", "#BE123C", "#F97316"];
+  if (treble > 0.48 || bright > 0.52) return ["#22D3EE", "#A3E635", "#FDE047", "#F0FDFA"];
+  if (rhythm > 0.44 || contrast > 0.38) return ["#EC4899", "#F97316", "#FACC15", "#14B8A6"];
+  if (mid > 0.36) return ["#F59E0B", "#FB7185", "#EF4444", "#06B6D4"];
+  return ["#06B6D4", "#3B82F6", "#8B5CF6", "#10B981"];
+}
+
 // 2. State Machine Manager
 class EchoVibeStateMachine {
   constructor() {
@@ -88,8 +135,14 @@ class EchoVibeStateMachine {
     this.gemini = null;
     this.storage = null;
     this.isProcessing = false;  // 防止并发 API 调用
+    this.aiProvider = "LOCAL";
     this.liveLevel = 0;
     this.liveSpectrum = [];
+    this.liveMetrics = {};
+    this.livePalette = ["#06B6D4", "#3B82F6", "#8B5CF6", "#10B981"];
+    this.semanticPalette = ["#4A5568", "#718096", "#A7B0C2", "#1E2229"];
+    this.lastSemanticRequestAt = 0;
+    this.lastSemanticMetrics = null;
     this.lastLiveLevelAt = 0;
     this.micStatusLabel = "未启动";
 
@@ -130,6 +183,7 @@ class EchoVibeStateMachine {
     this.mic = new MicrophoneCapture();
     this.storage = new VibeStorage();
     this.storage.init();
+    this.loadRuntimeConfig();
 
     // 全局回调：当 Gemini API 异常导致降级时，显示真实错误信息
     window.onGeminiQuotaExceeded = (exceeded, detail = {}) => {
@@ -169,6 +223,20 @@ class EchoVibeStateMachine {
     }
 
     return `：${reason.substring(0, 100)}`;
+  }
+
+  async loadRuntimeConfig() {
+    try {
+      const response = await fetch("/api/runtime-config");
+      if (!response.ok) return;
+      const config = await response.json();
+      this.aiProvider = config.ai_provider || "LOCAL";
+      if (this.monLatency) {
+        this.monLatency.title = `AI provider: ${this.aiProvider}`;
+      }
+    } catch (err) {
+      console.warn("[Runtime] 配置读取失败:", err.message);
+    }
   }
 
   // Handle State Transitions
@@ -249,6 +317,7 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--blob-c1", primaryColor);              // ← primary_hex
     this.appContainer.style.setProperty("--blob-c2", secondaryColor);            // ← secondary_hex
     this.appContainer.style.setProperty("--blob-c3", tertiaryColor);             // ← 派生深度色
+    this.appContainer.style.setProperty("--blob-c4", stateName === "AMBIENT" ? "#EC4899" : tertiaryColor);
     this.appContainer.style.setProperty("--blob-speed", `${16 / speedMultiplier}s`); // ← animation_speed_multiplier
     this.appContainer.style.setProperty("--blob-opacity", blobOpacity);
     this.appContainer.style.setProperty("--glass-scale", stateName === "ALERT" ? "1.08" : "1.0");
@@ -326,12 +395,16 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--transition-duration", `${duration}ms`);
     this.appContainer.style.setProperty("--transition-easing", easing);
 
-    // 直接从 API JSON 提取视觉参数
+    // 直接从 API JSON 提取视觉参数；palette 是语义基底，本地音频特征会继续实时偏移它。
+    const semanticPalette = Array.isArray(apiData.visual_profile.palette) && apiData.visual_profile.palette.length >= 4
+      ? apiData.visual_profile.palette
+      : [apiData.visual_profile.primary_hex, apiData.visual_profile.secondary_hex, "#EC4899", "#7C3AED"];
+    this.semanticPalette = semanticPalette;
     let blurRadius = apiData.visual_profile.blur_radius_px;
-    let primaryColor = apiData.visual_profile.primary_hex;
-    let secondaryColor = apiData.visual_profile.secondary_hex;
+    let primaryColor = semanticPalette[0] || apiData.visual_profile.primary_hex;
+    let secondaryColor = semanticPalette[1] || apiData.visual_profile.secondary_hex;
     let speedMultiplier = apiData.visual_profile.animation_speed_multiplier;
-    let tertiaryColor = deriveTertiaryColor(primaryColor);
+    let tertiaryColor = semanticPalette[2] || deriveTertiaryColor(primaryColor);
 
     let blobOpacity;
     if (stateName === "IDLE") blobOpacity = 0.35;
@@ -350,6 +423,7 @@ class EchoVibeStateMachine {
     this.appContainer.style.setProperty("--blob-c1", primaryColor);
     this.appContainer.style.setProperty("--blob-c2", secondaryColor);
     this.appContainer.style.setProperty("--blob-c3", tertiaryColor);
+    this.appContainer.style.setProperty("--blob-c4", semanticPalette[3] || deriveTertiaryColor(secondaryColor));
     this.appContainer.style.setProperty("--blob-speed", `${16 / speedMultiplier}s`);
     this.appContainer.style.setProperty("--blob-opacity", blobOpacity);
     this.appContainer.style.setProperty("--glass-scale", stateName === "ALERT" ? "1.08" : "1.0");
@@ -443,18 +517,23 @@ class EchoVibeStateMachine {
     }
 
     this.isProcessing = true;
-    this.monLatency.innerText = "⏳ 请求中...";
-    this.monLatency.style.color = "var(--text-secondary)";
+    const shouldRequestSemantic = this._shouldRequestSemanticAnalysis(localMetrics);
+    this.monLatency.innerText = shouldRequestSemantic ? `⏳ ${this.aiProvider} 请求中...` : "本地特征";
+    this.monLatency.style.color = shouldRequestSemantic ? "var(--text-secondary)" : "#10b981";
 
     try {
-      const result = await this.gemini.analyzeAudio(base64Audio, mimeType, localMetrics);
+      const result = shouldRequestSemantic
+        ? await this.gemini.analyzeAudio(base64Audio, mimeType, localMetrics)
+        : this.gemini.analyzeLocal(localMetrics, "semantic request throttled");
 
       // 更新延迟监控
-      this.monLatency.innerText = `${this.gemini.lastLatencyMs} ms`;
+      this.monLatency.innerText = shouldRequestSemantic ? `${this.gemini.lastLatencyMs} ms (${this.aiProvider})` : "0 ms (本地)";
 
       if (result._fallback) {
         this.monLatency.innerText += " (本地降级)";
         this.monLatency.style.color = "#f59e0b"; // Amber warning for fallback
+      } else if (!shouldRequestSemantic) {
+        this.monLatency.style.color = "#10b981";
       } else {
         if (typeof window.onGeminiQuotaExceeded === "function") {
           window.onGeminiQuotaExceeded(false);
@@ -462,14 +541,23 @@ class EchoVibeStateMachine {
         this.monLatency.style.color = this.gemini.lastLatencyMs > 3000 ? "#ff4d4d" : "var(--accent-cyan)";
       }
 
+      if (shouldRequestSemantic) {
+        this.lastSemanticRequestAt = performance.now();
+        this.lastSemanticMetrics = { ...localMetrics };
+      }
+
       // 用 Gemini 返回的真实 JSON 驱动 UI
       this.transitionWithLiveJSON(result);
 
       // Firebase 存储检查
       if (result.journal_metadata?.should_record && this.storage) {
-        const saved = await this.storage.saveVibeFragment(result);
+        const currentLocation = document.getElementById("locationText")?.innerText || "Unknown";
+        const saved = await this.storage.saveVibeFragment(result, currentLocation);
         if (saved) {
           this.monFragments.innerText = `${this.storage.todayCount} / ${this.storage.MAX_DAILY_FRAGMENTS}`;
+          if (window.journal) {
+            window.journal.refreshTodayIfOpen();
+          }
         }
       }
 
@@ -480,6 +568,32 @@ class EchoVibeStateMachine {
     } finally {
       this.isProcessing = false;
     }
+  }
+
+  _shouldRequestSemanticAnalysis(metrics = {}) {
+    const now = performance.now();
+    const minInterval = ECHOV_CONFIG.SEMANTIC_MIN_INTERVAL_MS ?? 12000;
+    const quietEnergy = metrics.energy || 0;
+    const quietMax = metrics.maxVol || 0;
+    if (quietEnergy < 0.08 && quietMax < 3.5) return false;
+    if (!this.lastSemanticRequestAt) return true;
+    if (now - this.lastSemanticRequestAt >= minInterval) return true;
+
+    const previous = this.lastSemanticMetrics || {};
+    const energyDelta = Math.abs((metrics.energy || 0) - (previous.energy || 0));
+    const brightnessDelta = Math.abs((metrics.brightness || 0) - (previous.brightness || 0));
+    const bassDelta = Math.abs((metrics.bassIntensity || 0) - (previous.bassIntensity || 0));
+    const rhythmDelta = Math.abs((metrics.rhythmDensity || 0) - (previous.rhythmDensity || 0));
+    const contrast = metrics.dynamicContrast || 0;
+    const significantThreshold = ECHOV_CONFIG.SEMANTIC_SIGNIFICANT_DELTA ?? 0.34;
+
+    return (
+      energyDelta >= significantThreshold ||
+      brightnessDelta >= significantThreshold ||
+      bassDelta >= significantThreshold ||
+      rhythmDelta >= significantThreshold ||
+      contrast >= 0.62
+    );
   }
 
   /**
@@ -506,40 +620,79 @@ class EchoVibeStateMachine {
 
     this.liveLevel = metrics.level || 0;
     this.liveSpectrum = Array.isArray(metrics.spectrum) ? metrics.spectrum : [];
+    this.liveMetrics = metrics || {};
+    this.livePalette = paletteFromAudio(metrics);
     this.lastLiveLevelAt = performance.now();
 
     const levelText = Math.round(this.liveLevel).toString().padStart(2, "0");
     if (this.monMicStatus && this.micStatusLabel !== "未启动") {
-      this.monMicStatus.innerText = `${this.micStatusLabel} · 音量 ${levelText}`;
+      const energy = Math.round((metrics.energy || 0) * 100).toString().padStart(2, "0");
+      const bright = Math.round((metrics.brightness || 0) * 100).toString().padStart(2, "0");
+      this.monMicStatus.innerText = `${this.micStatusLabel} · 音量 ${levelText} · 能量 ${energy} · 明度 ${bright}`;
     }
 
-    this._applyLiveAudioVisual(this.liveLevel);
+    this._applyLiveAudioVisual(metrics);
   }
 
-  _applyLiveAudioVisual(level) {
+  _applyLiveAudioVisual(metricsOrLevel) {
     if (this.isLowBattery) return;
 
-    const normalized = Math.min(1, level / 55);
+    const metrics = typeof metricsOrLevel === "number" ? { level: metricsOrLevel } : (metricsOrLevel || {});
+    const level = metrics.level || 0;
+    const energy = Math.max(clamp01(metrics.energy), Math.min(1, level / 32));
+    const brightness = clamp01(metrics.brightness);
+    const bass = clamp01(metrics.bassIntensity);
+    const treble = clamp01(metrics.trebleIntensity);
+    const rhythm = clamp01(metrics.rhythmDensity);
+    const contrast = clamp01(metrics.dynamicContrast);
+    const normalized = Math.max(energy, rhythm * 0.9, contrast * 0.85);
     const baseScale = this.currentState === "ALERT" ? 1.08 : 1;
-    const pulseScale = 1 + normalized * 0.1;
-    const dotColor = level >= 45 ? "#ff4d4d" : (level >= 14 ? "#f59e0b" : "#10b981");
+    const pulseScale = 1 + normalized * 0.16 + bass * 0.045;
+    const palette = this.livePalette || paletteFromAudio(metrics);
+    const semantic = this.semanticPalette || palette;
+    const colorBlend = Math.min(0.85, 0.28 + normalized * 0.57);
+    const primaryColor = mixHex(semantic[0] || palette[0], palette[0], colorBlend);
+    const secondaryColor = mixHex(semantic[1] || palette[1], palette[1], colorBlend);
+    const tertiaryColor = mixHex(semantic[2] || palette[2], palette[2], colorBlend);
+    const quaternaryColor = mixHex(semantic[3] || palette[3], palette[3], colorBlend);
+    const dotColor = level >= 24 || energy > 0.75 ? "#ff4d4d" : (level >= 4 || energy > 0.18 ? primaryColor : "#10b981");
     const glowSize = 8 + normalized * 18;
+    const liveBlur = Math.round(72 - normalized * 38 - brightness * 10);
+    const liveSpeed = Math.max(2.8, 18 - normalized * 10 - rhythm * 5 - contrast * 3);
+    const blobOpacity = Math.min(0.92, 0.28 + normalized * 0.62 + treble * 0.08);
 
     this.appContainer.style.setProperty("--haptic-pulse-scale", pulseScale.toFixed(3));
-    this.appContainer.style.setProperty("--glass-scale", (baseScale + normalized * 0.035).toFixed(3));
+    this.appContainer.style.setProperty("--glass-scale", (baseScale + normalized * 0.055 + rhythm * 0.025).toFixed(3));
+    this.appContainer.style.setProperty("--glass-blur", `${Math.max(20, liveBlur)}px`);
+    this.appContainer.style.setProperty("--blob-c1", primaryColor);
+    this.appContainer.style.setProperty("--blob-c2", secondaryColor);
+    this.appContainer.style.setProperty("--blob-c3", tertiaryColor);
+    this.appContainer.style.setProperty("--blob-c4", quaternaryColor);
+    this.appContainer.style.setProperty("--blob-speed", `${liveSpeed.toFixed(2)}s`);
+    this.appContainer.style.setProperty("--blob-opacity", blobOpacity.toFixed(2));
 
     if (this.micDot) {
       this.micDot.style.backgroundColor = dotColor;
       this.micDot.style.boxShadow = `0 0 ${glowSize.toFixed(0)}px ${dotColor}`;
     }
 
-    if (level > 10 && this.currentState !== "ALERT") {
+    if ((level > 3 || energy > 0.1 || rhythm > 0.08) && this.currentState !== "ALERT") {
       this.hapticContainer.classList.add("haptic-active");
-      this.appContainer.style.setProperty("--haptic-color", `rgba(16, 185, 129, ${0.18 + normalized * 0.3})`);
-      this.appContainer.style.setProperty("--haptic-speed", `${Math.max(650, 1700 - normalized * 850)}ms`);
+      this.appContainer.style.setProperty("--haptic-color", this.colorWithAlpha(primaryColor, 0.18 + normalized * 0.42));
+      this.appContainer.style.setProperty("--haptic-speed", `${Math.max(360, 1500 - normalized * 780 - rhythm * 420)}ms`);
     } else if (this.currentState === "IDLE") {
       this.hapticContainer.classList.remove("haptic-active");
     }
+
+    this.monColor1.innerText = primaryColor;
+    this.monColor2.innerText = secondaryColor;
+    this.monBlur.innerText = `${Math.max(20, liveBlur)}px`;
+    this.monSpeed.innerText = `${(16 / liveSpeed).toFixed(2)}x`;
+  }
+
+  colorWithAlpha(hex, alpha) {
+    const { r, g, b } = hexToRgb(hex);
+    return `rgba(${r}, ${g}, ${b}, ${Math.max(0, Math.min(1, alpha))})`;
   }
 
   // Simulate Haptic Pulses visually and via CSS shake
@@ -652,18 +805,14 @@ class EchoVibeStateMachine {
         const hasLiveAudio = this.isLiveMode && performance.now() - this.lastLiveLevelAt < 600;
         if (hasLiveAudio) {
           const index = Array.prototype.indexOf.call(bars, bar);
-          const bandLevel = this.liveSpectrum[index] ?? Math.min(1, this.liveLevel / 55);
-          const levelBoost = Math.min(1, this.liveLevel / 45);
-          const liveHeight = 3 + Math.max(bandLevel, levelBoost * 0.35) * 21;
+          const bandLevel = this.liveSpectrum[index] ?? Math.min(1, this.liveLevel / 28);
+          const levelBoost = Math.max(Math.min(1, this.liveLevel / 24), clamp01(this.liveMetrics.energy));
+          const liveHeight = 3 + Math.max(bandLevel, levelBoost * 0.32) * 21;
           bar.style.height = `${Math.max(3, Math.min(24, liveHeight))}px`;
 
-          if (this.liveLevel >= 45) {
-            bar.style.backgroundColor = "#ff4d4d";
-          } else if (this.liveLevel >= 14) {
-            bar.style.backgroundColor = "#f59e0b";
-          } else {
-            bar.style.backgroundColor = "#10b981";
-          }
+          const palette = this.livePalette || ["#10b981", "#06b6d4", "#f59e0b", "#ec4899"];
+          bar.style.backgroundColor = palette[index % palette.length];
+          bar.style.opacity = `${0.55 + Math.min(0.45, bandLevel * 0.45 + levelBoost * 0.25)}`;
           return;
         }
 
@@ -759,11 +908,397 @@ class EchoVibeStateMachine {
   }
 }
 
+class EchoVibeJournal {
+  constructor(storage) {
+    this.storage = storage;
+    this.selectedDate = new Date();
+    this.visibleMonth = new Date(this.selectedDate.getFullYear(), this.selectedDate.getMonth(), 1);
+    this.monthSummary = {};
+    this.fragments = [];
+    this.activeFragment = null;
+
+    this.drawer = document.getElementById("journalDrawer");
+    this.calendarGrid = document.getElementById("journalCalendarGrid");
+    this.monthLabel = document.getElementById("journalMonthLabel");
+    this.dayLabel = document.getElementById("journalDayLabel");
+    this.countPill = document.getElementById("journalCountPill");
+    this.gallery = document.getElementById("journalGallery");
+    this.empty = document.getElementById("journalEmpty");
+    this.btnPrevMonth = document.getElementById("btnPrevMonth");
+    this.btnNextMonth = document.getElementById("btnNextMonth");
+    this.btnGenerate = document.getElementById("btnGenerateJournal");
+    this.btnNotify = document.getElementById("btnNotifyJournal");
+
+    this.modal = document.getElementById("journalModal");
+    this.modalBackdrop = document.getElementById("journalModalBackdrop");
+    this.btnCloseModal = document.getElementById("btnCloseJournalModal");
+    this.modalMedia = document.getElementById("journalModalMedia");
+    this.modalKicker = document.getElementById("journalModalKicker");
+    this.modalTitle = document.getElementById("journalModalTitle");
+    this.modalPrompt = document.getElementById("journalModalPrompt");
+    this.modalMeta = document.getElementById("journalModalMeta");
+    this.btnShare = document.getElementById("btnShareJournal");
+    this.btnDownload = document.getElementById("btnDownloadJournal");
+  }
+
+  init() {
+    this.btnPrevMonth?.addEventListener("click", () => this.shiftMonth(-1));
+    this.btnNextMonth?.addEventListener("click", () => this.shiftMonth(1));
+    this.btnGenerate?.addEventListener("click", () => this.generateSelectedDay());
+    this.btnNotify?.addEventListener("click", () => this.enableNotifications());
+    this.btnCloseModal?.addEventListener("click", () => this.closeModal());
+    this.modalBackdrop?.addEventListener("click", () => this.closeModal());
+    this.btnShare?.addEventListener("click", () => this.shareActiveFragment());
+    this.btnDownload?.addEventListener("click", () => this.downloadActiveFragment());
+    this.updateNotificationButton();
+  }
+
+  async open() {
+    this.drawer.classList.add("open");
+    await this.refresh();
+  }
+
+  close() {
+    this.drawer.classList.remove("open");
+  }
+
+  async refresh() {
+    await this.loadMonth();
+    await this.loadSelectedDate();
+    this.renderCalendar();
+    this.renderGallery();
+  }
+
+  async refreshTodayIfOpen() {
+    const selectedKey = this.getDateKey(this.selectedDate);
+    const todayKey = this.getDateKey(new Date());
+    if (selectedKey === todayKey) await this.refresh();
+  }
+
+  async loadMonth() {
+    const monthKey = this.getMonthKey(this.visibleMonth);
+    const payload = await this.storage.getMonthSummary(monthKey);
+    this.monthSummary = payload.days || {};
+  }
+
+  async loadSelectedDate() {
+    const dateKey = this.getDateKey(this.selectedDate);
+    const fragments = await this.storage.getFragmentsByDate(dateKey);
+    this.fragments = Array.isArray(fragments) ? fragments : [];
+  }
+
+  async shiftMonth(delta) {
+    this.visibleMonth = new Date(this.visibleMonth.getFullYear(), this.visibleMonth.getMonth() + delta, 1);
+    this.selectedDate = new Date(this.visibleMonth.getFullYear(), this.visibleMonth.getMonth(), 1);
+    await this.refresh();
+  }
+
+  async selectDate(date) {
+    this.selectedDate = date;
+    this.visibleMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+    await this.refresh();
+    this.tick();
+  }
+
+  renderCalendar() {
+    const year = this.visibleMonth.getFullYear();
+    const month = this.visibleMonth.getMonth();
+    const monthKey = this.getMonthKey(this.visibleMonth);
+    const selectedKey = this.getDateKey(this.selectedDate);
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const startOffset = (firstDay.getDay() + 6) % 7;
+
+    this.monthLabel.innerText = monthKey.replace("-", ".");
+    this.dayLabel.innerText = this.formatLongDate(this.selectedDate);
+    this.calendarGrid.innerHTML = "";
+
+    for (let i = 0; i < startOffset; i++) {
+      const blank = document.createElement("button");
+      blank.className = "journal-day is-empty";
+      this.calendarGrid.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month, day);
+      const dateKey = this.getDateKey(date);
+      const summary = this.monthSummary[dateKey];
+      const button = document.createElement("button");
+      button.className = "journal-day";
+      if (dateKey === selectedKey) button.classList.add("is-selected");
+      if (summary?.count) button.classList.add("has-fragments");
+      if (summary?.latest?.visual_profile?.primary_hex) {
+        button.style.setProperty("--day-color", summary.latest.visual_profile.primary_hex);
+      }
+      button.innerHTML = `
+        <span class="journal-day-number">${day}</span>
+        ${summary?.count ? `<span class="journal-day-count">${summary.count}</span>` : ""}
+      `;
+      button.addEventListener("click", () => this.selectDate(date));
+      this.calendarGrid.appendChild(button);
+    }
+  }
+
+  renderGallery() {
+    const max = this.storage.MAX_DAILY_FRAGMENTS || 5;
+    this.countPill.innerText = `${this.fragments.length} / ${max} fragments`;
+    this.btnGenerate.disabled = this.fragments.length === 0;
+    this.gallery.innerHTML = "";
+    this.empty.classList.toggle("active", this.fragments.length === 0);
+
+    for (const fragment of this.fragments) {
+      const card = document.createElement("article");
+      card.className = "journal-card";
+      card.style.setProperty("--card-c1", this.colorAlpha(fragment.visual_profile?.primary_hex || "#06b6d4", 0.72));
+      card.style.setProperty("--card-c2", this.colorAlpha(fragment.visual_profile?.secondary_hex || "#f59e0b", 0.62));
+      card.style.setProperty("--card-c3", this.colorAlpha(this.getMediaPalette(fragment)[2], 0.48));
+
+      const mediaTitle = fragment.media?.title || this.stateTitle(fragment.state_code);
+      card.innerHTML = `
+        <div class="journal-media-placeholder">
+          <div class="journal-card-title">${this.escapeHtml(mediaTitle)}</div>
+          <div class="play-btn" aria-hidden="true"></div>
+        </div>
+        <div class="journal-info">
+          <span class="j-date">${this.formatTime(fragment.timestamp)}</span>
+          <span class="j-loc">${this.escapeHtml(fragment.location || "Unknown")}</span>
+          <span class="j-tag">${this.escapeHtml(fragment.emotion_tag || fragment.state_code)}</span>
+          <p class="j-prompt">${this.escapeHtml(fragment.vibe_prompt || "")}</p>
+        </div>
+      `;
+      card.addEventListener("click", () => this.openModal(fragment));
+      this.gallery.appendChild(card);
+    }
+  }
+
+  async generateSelectedDay() {
+    const dateKey = this.getDateKey(this.selectedDate);
+    this.btnGenerate.disabled = true;
+    this.btnGenerate.innerText = "生成中...";
+
+    try {
+      const payload = await this.storage.generateDailyMedia(dateKey);
+      this.fragments = payload.fragments || this.fragments;
+      this.renderGallery();
+      this.notify(`日记卡片已生成`, payload.media?.title || "你的声音颜色已经归档。");
+    } catch (err) {
+      console.error("[Journal] 生成失败:", err);
+      this.notify("日记生成失败", err.message);
+    } finally {
+      this.btnGenerate.innerText = "生成今日卡片";
+      this.btnGenerate.disabled = this.fragments.length === 0;
+    }
+  }
+
+  openModal(fragment) {
+    this.activeFragment = fragment;
+    const palette = this.getMediaPalette(fragment);
+    this.modalMedia.style.setProperty("--modal-c1", this.colorAlpha(palette[0], 0.72));
+    this.modalMedia.style.setProperty("--modal-c2", this.colorAlpha(palette[1], 0.62));
+    this.modalMedia.style.setProperty("--modal-c3", this.colorAlpha(palette[2], 0.5));
+    this.modalKicker.innerText = `${fragment.state_code} · ${fragment.emotion_tag || "memory"}`;
+    this.modalTitle.innerText = fragment.media?.title || this.stateTitle(fragment.state_code);
+    this.modalPrompt.innerText = fragment.media?.poem || fragment.vibe_prompt || "No prompt captured.";
+    this.modalMeta.innerHTML = `
+      <span>${this.formatLongDate(new Date(fragment.timestamp * 1000))}</span>
+      <span>${this.formatTime(fragment.timestamp)}</span>
+      <span>${this.escapeHtml(fragment.location || "Unknown")}</span>
+      <span>${fragment.generation_status === "ready" ? "Generated" : "Fragment"}</span>
+    `;
+    this.modal.classList.add("open");
+    this.modal.setAttribute("aria-hidden", "false");
+    this.tick();
+  }
+
+  closeModal() {
+    this.modal.classList.remove("open");
+    this.modal.setAttribute("aria-hidden", "true");
+  }
+
+  async shareActiveFragment() {
+    if (!this.activeFragment) return;
+    const text = this.activeFragment.media?.share_text || this.activeFragment.vibe_prompt;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: this.activeFragment.media?.title || "EchoVibe 音频日记",
+          text
+        });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+    await navigator.clipboard?.writeText(text);
+    this.notify("分享文案已复制", "可以粘贴到小红书或其他社媒。");
+  }
+
+  async downloadActiveFragment() {
+    if (!this.activeFragment) return;
+    const dataUrl = this.renderShareCard(this.activeFragment);
+    const link = document.createElement("a");
+    link.href = dataUrl;
+    link.download = `echovibe-${this.activeFragment.date_key || "journal"}.png`;
+    link.click();
+  }
+
+  renderShareCard(fragment) {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 1600;
+    const ctx = canvas.getContext("2d");
+    const palette = this.getMediaPalette(fragment);
+
+    const bg = ctx.createLinearGradient(0, 0, 1200, 1600);
+    bg.addColorStop(0, palette[0]);
+    bg.addColorStop(0.55, "#08090c");
+    bg.addColorStop(1, palette[1]);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1200, 1600);
+
+    this.drawOrb(ctx, 260, 300, 320, palette[0]);
+    this.drawOrb(ctx, 940, 430, 280, palette[1]);
+    this.drawOrb(ctx, 640, 1120, 420, palette[2]);
+
+    ctx.fillStyle = "rgba(255,255,255,0.12)";
+    this.roundRect(ctx, 120, 160, 960, 1280, 42);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.28)";
+    ctx.stroke();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "700 66px Outfit, sans-serif";
+    this.wrapText(ctx, fragment.media?.title || "EchoVibe Sound Memory", 180, 300, 840, 78);
+    ctx.font = "400 34px Noto Sans SC, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.78)";
+    this.wrapText(ctx, fragment.media?.poem || fragment.vibe_prompt || "", 180, 540, 840, 52);
+    ctx.font = "500 28px Outfit, sans-serif";
+    ctx.fillStyle = "rgba(255,255,255,0.58)";
+    ctx.fillText(`${fragment.date_key || ""} · ${fragment.location || "Unknown"} · ${fragment.state_code}`, 180, 1320);
+    ctx.fillText("EchoVibe", 180, 1376);
+
+    return canvas.toDataURL("image/png");
+  }
+
+  drawOrb(ctx, x, y, radius, color) {
+    const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    gradient.addColorStop(0, this.colorAlpha(color, 0.72));
+    gradient.addColorStop(1, this.colorAlpha(color, 0));
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  roundRect(ctx, x, y, width, height, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + width, y, x + width, y + height, radius);
+    ctx.arcTo(x + width, y + height, x, y + height, radius);
+    ctx.arcTo(x, y + height, x, y, radius);
+    ctx.arcTo(x, y, x + width, y, radius);
+    ctx.closePath();
+  }
+
+  wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+    const chars = String(text).split("");
+    let line = "";
+    for (const char of chars) {
+      const testLine = line + char;
+      if (ctx.measureText(testLine).width > maxWidth && line) {
+        ctx.fillText(line, x, y);
+        line = char;
+        y += lineHeight;
+      } else {
+        line = testLine;
+      }
+    }
+    if (line) ctx.fillText(line, x, y);
+  }
+
+  async enableNotifications() {
+    if (!("Notification" in window)) {
+      this.notify("当前浏览器不支持通知", "仍可在日记页查看生成结果。");
+      return;
+    }
+    const permission = await Notification.requestPermission();
+    this.updateNotificationButton();
+    if (permission === "granted") this.notify("提醒已开启", "日记生成完成时会收到浏览器通知。");
+  }
+
+  updateNotificationButton() {
+    if (!this.btnNotify || !("Notification" in window)) return;
+    this.btnNotify.classList.toggle("is-active", Notification.permission === "granted");
+  }
+
+  notify(title, body) {
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification(title, { body });
+      return;
+    }
+    console.log(`[Journal] ${title}: ${body}`);
+  }
+
+  tick() {
+    if (navigator.vibrate) navigator.vibrate(12);
+  }
+
+  getMediaPalette(fragment) {
+    return fragment.media?.palette || [
+      fragment.visual_profile?.primary_hex || "#06b6d4",
+      fragment.visual_profile?.secondary_hex || "#f59e0b",
+      deriveTertiaryColor(fragment.visual_profile?.primary_hex || "#06b6d4")
+    ];
+  }
+
+  stateTitle(state) {
+    if (state === "ALERT") return "紧急声景";
+    if (state === "AMBIENT") return "流动声景";
+    return "安静声景";
+  }
+
+  colorAlpha(hex, alpha) {
+    if (!hex || !hex.startsWith("#") || hex.length < 7) return `rgba(255,255,255,${alpha})`;
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+
+  formatTime(timestamp) {
+    return new Date(timestamp * 1000).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  formatLongDate(date) {
+    return date.toLocaleDateString("zh-CN", { month: "long", day: "numeric", weekday: "short" });
+  }
+
+  getDateKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  getMonthKey(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  escapeHtml(value) {
+    return String(value || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+}
+
 // 3. Document Listeners & Event Bindings
 document.addEventListener("DOMContentLoaded", () => {
   const vState = new EchoVibeStateMachine();
   window.vState = vState; // expose to window for testing
   vState.init();
+  const journal = new EchoVibeJournal(vState.storage);
+  window.journal = journal;
+  journal.init();
 
   // Control Panel Collapse Toggle
   const controlPanel = document.getElementById("controlPanel");
@@ -814,13 +1349,13 @@ document.addEventListener("DOMContentLoaded", () => {
   tabRadar.addEventListener("click", () => {
     tabRadar.classList.add("active");
     tabJournal.classList.remove("active");
-    journalDrawer.classList.remove("open");
+    journal.close();
   });
 
   tabJournal.addEventListener("click", () => {
     tabJournal.classList.add("active");
     tabRadar.classList.remove("active");
-    journalDrawer.classList.add("open");
+    journal.open();
   });
 
   // Inject Shake animation rules dynamically into stylesheet

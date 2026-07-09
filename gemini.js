@@ -73,7 +73,8 @@ class GeminiEngine {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           audio: base64Audio,
-          mimeType: cleanMime
+          mimeType: cleanMime,
+          localMetrics
         })
       }, this.timeoutMs);
 
@@ -103,6 +104,11 @@ class GeminiEngine {
       // 超时、网络错误或 API 限制 → 返回本地基于音量调度的降级响应（模拟本地 Gemma 行为）
       return this._fallbackResponse(err.message, localMetrics, err.status || null, err.reason || "");
     }
+  }
+
+  analyzeLocal(localMetrics = { avgVol: 0, maxVol: 0 }, reason = "local feature engine") {
+    this.lastLatencyMs = 0;
+    return this._buildLocalResponse(localMetrics, reason);
   }
 
   /**
@@ -170,8 +176,31 @@ class GeminiEngine {
 
     // 范围校验
     const vp = data.visual_profile;
+    if (!Array.isArray(vp.palette) || vp.palette.length < 4) {
+      vp.palette = [
+        vp.primary_hex || "#06B6D4",
+        vp.secondary_hex || "#F59E0B",
+        "#EC4899",
+        "#7C3AED"
+      ];
+    }
+    vp.primary_hex = vp.primary_hex || vp.palette[0];
+    vp.secondary_hex = vp.secondary_hex || vp.palette[1];
     vp.blur_radius_px = Math.max(20, Math.min(80, vp.blur_radius_px || 50));
     vp.animation_speed_multiplier = Math.max(0.1, Math.min(5.0, vp.animation_speed_multiplier || 0.5));
+    vp.pulse_intensity = Math.max(0, Math.min(1, vp.pulse_intensity ?? 0.35));
+    vp.shape_complexity = Math.max(0, Math.min(1, vp.shape_complexity ?? 0.35));
+
+    if (!data.sound_profile) {
+      data.sound_profile = {
+        energy: 0.25,
+        brightness: 0.25,
+        bass_intensity: 0.2,
+        rhythm_density: 0.2,
+        dynamic_contrast: 0.2,
+        mood: data.state_code === "ALERT" ? "urgent" : (data.state_code === "AMBIENT" ? "lively" : "calm")
+      };
+    }
 
     const hp = data.haptic_profile;
     hp.amplitude = Math.max(0, Math.min(255, hp.amplitude || 0));
@@ -199,13 +228,38 @@ class GeminiEngine {
       });
     }
 
-    const { avgVol, maxVol } = localMetrics;
+    return {
+      ...this._buildLocalResponse(localMetrics, reason),
+      _fallback: true,
+      _fallback_status: status,
+      _fallback_reason: reason
+    };
+  }
+
+  _buildLocalResponse(localMetrics = { avgVol: 0, maxVol: 0 }, reason = "local feature engine") {
+    const {
+      avgVol = 0,
+      maxVol = 0,
+      energy = 0,
+      brightness = 0,
+      bassIntensity = 0,
+      midPresence = 0,
+      trebleIntensity = 0,
+      rhythmDensity = 0,
+      dynamicContrast = 0
+    } = localMetrics;
+    const burstVol = Math.max(0, maxVol - avgVol);
+    const palette = this._paletteFromMetrics(localMetrics);
+    const vividness = Math.max(energy, rhythmDensity, dynamicContrast, maxVol / 36);
     let state = "IDLE";
     let visual = {
       primary_hex: "#4A5568",
       secondary_hex: "#718096",
+      palette: ["#4A5568", "#718096", "#A7B0C2", "#1E2229"],
       blur_radius_px: 70,
-      animation_speed_multiplier: 0.6
+      animation_speed_multiplier: 0.6,
+      pulse_intensity: 0.08,
+      shape_complexity: 0.18
     };
     let haptic = {
       pattern_id: "P_NONE",
@@ -215,37 +269,44 @@ class GeminiEngine {
     let vibePrompt = "安静环境 · Gemma 本地声学引擎运行中";
 
     // 简易本地分类器规则：
-    // 1. 峰值音量极高 (maxVol >= 50) -> 判定为 ALERT 危险警报（如拍手、尖叫、爆音）
-    // 2. 峰值音量中等 (15 <= maxVol < 50) -> 判定为 AMBIENT 音乐或人声环境
-    // 3. 峰值音量极低 (maxVol < 15) -> 保持 IDLE 平静
-    if (maxVol >= 50) {
+    // 浏览器麦克风的 RMS 音量通常偏低，因此阈值需要按相对保守的实时 UI 反馈尺度设置。
+    // 1. 峰值/持续音量明显较高 -> ALERT
+    // 2. 峰值、平均音量或突增量有可感知变化 -> AMBIENT
+    // 3. 低于环境变化阈值 -> IDLE
+    if (maxVol >= 30 || energy >= 0.78 || (maxVol >= 23 && dynamicContrast >= 0.42)) {
       state = "ALERT";
       visual = {
         primary_hex: "#FF3B30",
-        secondary_hex: "#8A0404",
-        blur_radius_px: 30,
-        animation_speed_multiplier: 4.5
+        secondary_hex: palette[1],
+        palette: ["#FF3B30", "#FF7A18", "#FACC15", "#7F1D1D"],
+        blur_radius_px: 26,
+        animation_speed_multiplier: 4.6,
+        pulse_intensity: 1,
+        shape_complexity: 0.92
       };
       haptic = {
         pattern_id: "P_SOS",
         amplitude: 255,
         interval_ms: 60
       };
-      vibePrompt = `A shattered dark crystal violently pulsating with sharp crimson and neon red light. [Local Gemma classifier: High volume peak ${maxVol.toFixed(1)} detected]`;
-    } else if (maxVol >= 15) {
+      vibePrompt = `A shattered dark crystal violently pulsating with sharp crimson and neon red light. [Local Gemma classifier: High volume peak ${maxVol.toFixed(1)}, average ${avgVol.toFixed(1)} detected]`;
+    } else if (maxVol >= 4.5 || avgVol >= 2.4 || burstVol >= 2.8 || vividness >= 0.18) {
       state = "AMBIENT";
       visual = {
-        primary_hex: "#F5A623",
-        secondary_hex: "#D0021B",
-        blur_radius_px: 60,
-        animation_speed_multiplier: 0.8
+        primary_hex: palette[0],
+        secondary_hex: palette[1],
+        palette,
+        blur_radius_px: Math.round(64 - Math.min(1, vividness) * 28),
+        animation_speed_multiplier: 0.75 + Math.min(1, vividness) * 2.6,
+        pulse_intensity: Math.min(1, 0.18 + vividness * 0.82),
+        shape_complexity: Math.min(1, 0.25 + brightness * 0.35 + rhythmDensity * 0.4)
       };
       haptic = {
         pattern_id: "P_WAVE",
         amplitude: Math.min(220, Math.round(avgVol * 4 + 50)),
         interval_ms: 700
       };
-      vibePrompt = `A warm, translucent amber fluid gently swirling inside a frosted glass sphere. [Local Gemma classifier: Sound event peak ${maxVol.toFixed(1)} detected]`;
+      vibePrompt = `A warm, translucent amber fluid gently swirling inside a frosted glass sphere. [Local Gemma classifier: Sound event peak ${maxVol.toFixed(1)}, average ${avgVol.toFixed(1)} detected]`;
     }
 
     return {
@@ -257,9 +318,40 @@ class GeminiEngine {
         should_record: state !== "IDLE", // 仅在有事件时记录碎片
         vibe_prompt: vibePrompt
       },
-      _fallback: true,
-      _fallback_status: status,
-      _fallback_reason: reason
+      sound_profile: {
+        energy: Math.min(1, energy || maxVol / 34),
+        brightness,
+        bass_intensity: bassIntensity,
+        mid_presence: midPresence,
+        treble_intensity: trebleIntensity,
+        rhythm_density: rhythmDensity,
+        dynamic_contrast: dynamicContrast,
+        mood: state === "ALERT" ? "urgent" : this._moodFromMetrics(localMetrics)
+      }
     };
+  }
+
+  _paletteFromMetrics(metrics = {}) {
+    const bass = metrics.bassIntensity || 0;
+    const mid = metrics.midPresence || 0;
+    const treble = metrics.trebleIntensity || 0;
+    const bright = metrics.brightness || 0;
+    const rhythm = metrics.rhythmDensity || 0;
+    const contrast = metrics.dynamicContrast || 0;
+
+    if (bass > 0.45 && treble > 0.35) return ["#7C3AED", "#06B6D4", "#FACC15", "#EC4899"];
+    if (bass > 0.5) return ["#312E81", "#BE123C", "#F97316", "#A21CAF"];
+    if (treble > 0.5 || bright > 0.5) return ["#22D3EE", "#A3E635", "#FDE047", "#F0FDFA"];
+    if (rhythm > 0.45 || contrast > 0.38) return ["#EC4899", "#F97316", "#FACC15", "#14B8A6"];
+    if (mid > 0.38) return ["#F59E0B", "#EF4444", "#FB7185", "#06B6D4"];
+    return ["#06B6D4", "#3B82F6", "#8B5CF6", "#10B981"];
+  }
+
+  _moodFromMetrics(metrics = {}) {
+    if ((metrics.rhythmDensity || 0) > 0.55) return "kinetic";
+    if ((metrics.bassIntensity || 0) > 0.48) return "deep";
+    if ((metrics.brightness || 0) > 0.5) return "bright";
+    if ((metrics.dynamicContrast || 0) > 0.42) return "volatile";
+    return "fluid";
   }
 }
