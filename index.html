@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260710-0016">
+  <link rel="stylesheet" href="style.css?v=20260710-0023">
   <!-- Three.js + GSAP for plant growth animation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
@@ -51,6 +51,12 @@
 
     <!-- 2. 雷达工作区 (Radar Area) -->
     <main class="radar-workspace" id="radarWorkspace">
+      <!-- 沉浸式视觉层：图片底层 + Three.js 透明动效层 -->
+      <div class="immersive-visual" id="immersiveVisual" aria-hidden="true">
+        <img class="immersive-visual-image" id="immersiveVisualImage" alt="" aria-hidden="true">
+        <div class="immersive-visual-vignette"></div>
+      </div>
+
       <!-- 流体发光色块层 (Fluid Colors Layer - Behind the Glass) -->
       <div class="fluid-background-container" id="fluidBg">
         <div class="blob blob-primary" id="blobPrimary"></div>
@@ -384,7 +390,7 @@
   <script src="mic.js?v=20260709-2310"></script>
   <script src="gemini.js?v=20260710-0016"></script>
   <script src="storage.js?v=20260710-0016"></script>
-  <script src="growthRenderer.js?v=20260710-0016"></script>
-  <script src="app.js?v=20260710-0016"></script>
+  <script src="growthRenderer.js?v=20260710-0023"></script>
+  <script src="app.js?v=20260710-0023"></script>
 </body>
 </html>

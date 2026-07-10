@@ -307,6 +307,158 @@ body, html {
   width: 100%;
 }
 
+/* 独立的沉浸式视觉层：图片永远铺满，Three.js 只负责透明动效。 */
+.immersive-visual {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow: hidden;
+  background: #05070b;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.8s ease, visibility 0.8s ease;
+}
+
+.immersive-visual-image {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0;
+  transform: scale(1.025);
+  transition: opacity 1.2s ease, transform 5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.immersive-visual-image.is-visible {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.immersive-visual-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(3, 7, 16, 0.42), transparent 28%, transparent 70%, rgba(3, 6, 12, 0.7)),
+    linear-gradient(90deg, rgba(3, 7, 16, 0.28), transparent 38%, transparent 78%, rgba(3, 6, 12, 0.34));
+}
+
+/* AI 图片生成后，雷达切换为全屏沉浸视觉；IDLE 时保留原有中心雷达。 */
+.app-container.full-screen-visual .radar-workspace {
+  align-items: stretch;
+  justify-content: stretch;
+}
+
+.app-container.full-screen-visual .fluid-background-container,
+.app-container.full-screen-visual .haptic-wave-container,
+.app-container.full-screen-visual .particle-canvas {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.app-container.full-screen-visual .haptic-wave-container {
+  display: none;
+}
+
+.app-container.full-screen-visual .glass-lens-wrapper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  filter: none;
+  pointer-events: none;
+}
+
+.app-container.full-screen-visual .glass-lens {
+  width: 100%;
+  height: 100%;
+  min-width: 100%;
+  min-height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+  transform: none;
+  animation: visualImageArrival 1.2s ease both;
+}
+
+.app-container.full-screen-visual .glass-lens::before {
+  display: none;
+}
+
+.app-container.full-screen-visual .specular-glare {
+  opacity: 0.32;
+  background:
+    linear-gradient(180deg, rgba(4, 8, 18, 0.42), transparent 28%, transparent 68%, rgba(4, 7, 13, 0.62)),
+    linear-gradient(90deg, rgba(4, 8, 18, 0.38), transparent 34%, transparent 78%, rgba(4, 7, 13, 0.25));
+}
+
+.app-container.full-screen-visual .lens-content {
+  position: absolute;
+  top: 104px;
+  left: 32px;
+  align-items: flex-start;
+  text-align: left;
+  max-width: min(420px, 42vw);
+  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.78);
+}
+
+.app-container.full-screen-visual .sound-state-tag {
+  margin-bottom: 12px;
+  background: rgba(4, 8, 18, 0.38);
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.app-container.full-screen-visual .main-sentiment {
+  font-size: clamp(30px, 4vw, 58px);
+  letter-spacing: 0.01em;
+}
+
+.app-container.full-screen-visual .sub-description {
+  max-width: 380px;
+  margin-bottom: 18px;
+}
+
+.app-container.full-screen-visual .alert-warning-card {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-container.full-screen-visual .growth-canvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 3;
+}
+
+.app-container.full-screen-visual .immersive-visual {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* 测试控制台不参与沉浸式主视觉，避免把画面切成左半屏。 */
+.app-container.full-screen-visual .control-panel {
+  transform: translateX(100%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes visualImageArrival {
+  from { opacity: 0; filter: saturate(70%) brightness(0.55); }
+  to { opacity: 1; filter: saturate(100%) brightness(1); }
+}
+
 /* Z-axis Haptic Ripple Circles */
 .haptic-wave-container {
   position: absolute;
@@ -1556,6 +1708,19 @@ body, html {
   .sub-description {
     font-size: 12.5px;
     margin-bottom: 16px;
+  }
+}
+
+@media(max-width: 720px) {
+  .app-container.full-screen-visual .lens-content {
+    top: 88px;
+    left: 20px;
+    right: 20px;
+    max-width: none;
+  }
+
+  .app-container.full-screen-visual .main-sentiment {
+    font-size: 32px;
   }
 }
 

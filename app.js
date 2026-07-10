@@ -334,9 +334,15 @@ class EchoVibeStateMachine {
     this.micStatusLabel = "未启动";
     this.homeGrowthRenderer = null;
     this._lastGeneratedPrompt = null;
+    this._activeVisualPrompt = null;
+    this._pendingHomeVisual = null;
+    this._homeVisualRequestInFlight = false;
 
     // UI Elements
     this.appContainer = document.getElementById("appContainer");
+    this.radarWorkspace = document.getElementById("radarWorkspace");
+    this.immersiveVisual = document.getElementById("immersiveVisual");
+    this.immersiveVisualImage = document.getElementById("immersiveVisualImage");
     this.glassLens = document.getElementById("glassLens");
     this.glassLensWrapper = document.getElementById("glassLensWrapper");
     this.soundStateTag = document.getElementById("soundStateTag");
@@ -581,6 +587,12 @@ class EchoVibeStateMachine {
     const stateName = apiData.state_code;
     this.currentState = stateName;
 
+    // 一旦有图片视觉，短暂的 IDLE 分析也不应把当前视觉清空。
+    const hasPersistentVisual = Boolean(
+      this._activeVisualPrompt || this._homeVisualRequestInFlight || this.homeGrowthRenderer
+    );
+    this.setFullScreenVisualMode(stateName !== "IDLE" || hasPersistentVisual);
+
     // 更新手动按钮的 active 状态（只是视觉反馈，按钮本身在 LIVE 模式下已禁用）
     document.querySelectorAll(".btn-state").forEach(btn => {
       btn.classList.remove("active");
@@ -668,26 +680,26 @@ class EchoVibeStateMachine {
     this.monHaptic.innerText = `${apiData.haptic_profile.amplitude} / 255 (${apiData.haptic_profile.pattern_id})`;
 
     // Homepage image generation and growth reveal integration
-    if (prompt && prompt !== "null" && prompt !== this._lastGeneratedPrompt && stateName !== "IDLE") {
-      this._lastGeneratedPrompt = prompt;
-      this.generateAndRevealHomeVisual(prompt, apiData);
-    } else if (stateName === "IDLE") {
-      this._lastGeneratedPrompt = null;
-      if (this.homeGrowthRenderer) {
-        this.homeGrowthRenderer.wither(1500).then(() => {
-          if (this.currentState === "IDLE" && this.homeGrowthRenderer) {
-            this.homeGrowthRenderer.dispose();
-            this.homeGrowthRenderer = null;
-            // Clear any lingering canvas or image elements in the glass lens
-            const oldCanvas = this.glassLens.querySelector(".growth-canvas");
-            if (oldCanvas) oldCanvas.remove();
-          }
-        });
+    if (prompt && prompt !== "null" && stateName !== "IDLE") {
+      const isCurrentVisual = prompt === this._activeVisualPrompt;
+      const isCurrentRequest = prompt === this._lastGeneratedPrompt;
+
+      if (!isCurrentVisual && !isCurrentRequest) {
+        if (this._homeVisualRequestInFlight) {
+          // 只保留最新一张，当前图片和当前 Three.js 动效继续完整播放。
+          this._pendingHomeVisual = { prompt, apiData };
+        } else {
+          this._lastGeneratedPrompt = prompt;
+          this.generateAndRevealHomeVisual(prompt, apiData);
+        }
       }
     }
   }
 
   async generateAndRevealHomeVisual(prompt, apiData) {
+    this._homeVisualRequestInFlight = true;
+    // 从开始生成就进入全屏视觉，避免图片加载期间露出默认圆形雷达。
+    this.setFullScreenVisualMode(true);
     console.log(`[HomeVisual] Requesting image generation for prompt: "${prompt}"`);
     const originalDesc = this.soundDescription.innerText;
     this.soundDescription.innerText = "🌱 正在孕育通感视觉...";
@@ -707,16 +719,22 @@ class EchoVibeStateMachine {
       const payload = await response.json();
       const imageUrl = payload.image_url;
 
-      if (imageUrl && this.currentState !== "IDLE") {
+      if (imageUrl) {
         console.log(`[HomeVisual] Image generated successfully: ${imageUrl}`);
+        this._activeVisualPrompt = prompt;
         this.soundDescription.innerText = prompt;
+        this.setFullScreenVisualMode(true);
+        if (this.immersiveVisualImage) {
+          this.immersiveVisualImage.src = imageUrl;
+          this.immersiveVisualImage.classList.add("is-visible");
+        }
 
         // Dispose previous renderer if any
         if (this.homeGrowthRenderer) {
           this.homeGrowthRenderer.dispose();
           this.homeGrowthRenderer = null;
-          // Clear any lingering canvas or image elements in the glass lens
-          const oldCanvas = this.glassLens.querySelector(".growth-canvas");
+          // Clear the previous transparent Three.js layer
+          const oldCanvas = this.immersiveVisual?.querySelector(".growth-canvas");
           if (oldCanvas) oldCanvas.remove();
         }
 
@@ -727,7 +745,7 @@ class EchoVibeStateMachine {
             lensContentEl.style.opacity = "0.2";
           }
 
-          this.homeGrowthRenderer = new GrowthRenderer(this.glassLens);
+          this.homeGrowthRenderer = new GrowthRenderer(this.immersiveVisual);
           this.homeGrowthRenderer.setColors(apiData.visual_profile);
 
           await this.homeGrowthRenderer.loadImage(imageUrl);
@@ -749,6 +767,28 @@ class EchoVibeStateMachine {
       if (this.currentState !== "IDLE") {
         this.soundDescription.innerText = originalDesc;
       }
+      if (!this._activeVisualPrompt) {
+        this.setFullScreenVisualMode(false);
+      }
+    } finally {
+      this._homeVisualRequestInFlight = false;
+
+      // 当前图片完整播放后，再生成并切换到最新排队图片。
+      const nextVisual = this._pendingHomeVisual;
+      this._pendingHomeVisual = null;
+      if (nextVisual && nextVisual.prompt !== this._activeVisualPrompt) {
+        this._lastGeneratedPrompt = nextVisual.prompt;
+        this.generateAndRevealHomeVisual(nextVisual.prompt, nextVisual.apiData);
+      }
+    }
+  }
+
+  setFullScreenVisualMode(enabled) {
+    if (!this.appContainer) return;
+    this.appContainer.classList.toggle("full-screen-visual", enabled);
+    if (!enabled && this.immersiveVisualImage) {
+      this.immersiveVisualImage.classList.remove("is-visible");
+      this.immersiveVisualImage.removeAttribute("src");
     }
   }
 
@@ -1087,6 +1127,9 @@ class EchoVibeStateMachine {
     }
     this.hapticContainer.classList.remove("haptic-active");
     this.glassLens.style.animation = ""; // 交还给 CSS：形变节奏由 softness 通道 (--emo-softness) 控制
+
+    // 沉浸式图片模式不再让旧雷达的震动缩放影响全屏画面。
+    if (this.appContainer.classList.contains("full-screen-visual")) return;
 
     const amplitude = hapticProfile.amplitude;
     const interval = hapticProfile.interval_ms;

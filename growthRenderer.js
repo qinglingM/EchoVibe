@@ -1,8 +1,7 @@
 /**
- * GrowthRenderer — Three.js 程序化植物生长动效引擎
+ * GrowthRenderer — Three.js 全屏图片与粒子动效引擎
  *
- * 将 AI 生成的图片以"从花心绽放"的方式揭示出来。
- * 动画分三阶段：抽茎 → 展叶 → 绽放(图片径向渐现)
+ * 将 AI 生成的图片铺满视觉层，并叠加轻量粒子动效。
  *
  * 依赖：Three.js r128+, GSAP 3.x (均通过 CDN 加载)
  */
@@ -38,14 +37,6 @@ class GrowthRenderer {
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this._resize();
-    this.container.appendChild(this.renderer.domElement);
-    this.renderer.domElement.classList.add("growth-canvas");
-
-    // Animation params
-    this.animParams = { growth: 0.0 };
-    this.clock = new THREE.Clock();
-    this.imageTexture = null;
 
     // Uniforms
     this.uniforms = {
@@ -61,6 +52,15 @@ class GrowthRenderer {
       uPetals:      { value: 5.0 },
       uStemBend:    { value: 1.2 },
     };
+
+    // Animation params
+    this.animParams = { growth: 0.0 };
+    this.clock = new THREE.Clock();
+    this.imageTexture = null;
+
+    this._resize();
+    this.container.appendChild(this.renderer.domElement);
+    this.renderer.domElement.classList.add("growth-canvas");
 
     // Shader material
     const geometry = new THREE.PlaneGeometry(2, 2);
@@ -86,33 +86,15 @@ class GrowthRenderer {
   // ── Public API ──────────────────────────────────────────────
 
   /**
-   * Load an AI-generated image as a Three.js texture.
-   * @param {string} url — image URL from Wanx API
+   * Arm the transparent Three.js layer after the DOM image is ready.
+   * The actual image is rendered by the full-screen <img> below the canvas.
+   * @param {string} url — retained for API compatibility
    * @returns {Promise<void>}
    */
   loadImage(url) {
     if (!this.webglSupported) return Promise.resolve();
-    return new Promise((resolve, reject) => {
-      const loader = new THREE.TextureLoader();
-      loader.setCrossOrigin("anonymous");
-      loader.load(
-        url,
-        (texture) => {
-          texture.minFilter = THREE.LinearFilter;
-          texture.magFilter = THREE.LinearFilter;
-          this.imageTexture = texture;
-          this.uniforms.uImage.value = texture;
-          this.uniforms.uHasImage.value = 1.0;
-          resolve();
-        },
-        undefined,
-        (err) => {
-          console.warn("[GrowthRenderer] Failed to load image texture:", err);
-          // Continue without image — pure procedural plant will still render
-          resolve();
-        }
-      );
-    });
+    this.uniforms.uHasImage.value = 1.0;
+    return Promise.resolve();
   }
 
   /**
@@ -354,7 +336,7 @@ GrowthRenderer.FRAGMENT_SHADER = `
       }
     }
 
-    // ──── 3. 花朵 + 图片揭示 (Flower & Image Reveal) ────
+    // ──── 3. 图片层（不再绘制程序化花朵） ────
     float flowerMask = 0.0;
     float coreMask = 0.0;
     float flowerGrowth = clamp((uGrowth - 0.78) * 5.0, 0.0, 1.0);
@@ -384,65 +366,30 @@ GrowthRenderer.FRAGMENT_SHADER = `
     flowerCol = mix(flowerCol, uColorCenter, coreMask);
     float flowerAlpha = max(flowerMask, coreMask);
 
-    // ──── 5. 图片从花心径向绽放 (Image radial reveal) ────
+    // ──── 5. 全屏图片层 ────
     vec3 imageCol = vec3(0.0);
     float imageReveal = 0.0;
-    if (uHasImage > 0.5 && flowerGrowth > 0.1) {
+    if (uHasImage > 0.5) {
       // 将整个屏幕的 UV 映射到纹理坐标
       vec2 imgUv = gl_FragCoord.xy / uResolution.xy;
       imgUv.y = 1.0 - imgUv.y; // flip Y
       imageCol = texture2D(uImage, imgUv).rgb;
-
-      // 以花心为中心的径向揭示遮罩
-      float revealRadius = flowerGrowth * 0.85; // 最终揭示至 85% 屏高
-      float dist = length(uv - vec2(tipX, yTip));
-      imageReveal = smoothstep(revealRadius, revealRadius - 0.08, dist);
-
-      // 在绽放后期，图片逐渐扩展到全屏
-      float fullScreenPhase = clamp((flowerGrowth - 0.6) * 2.5, 0.0, 1.0);
-      float fullScreenDist = length(uv);
-      float fullScreenMask = smoothstep(fullScreenPhase * 1.2, fullScreenPhase * 1.2 - 0.15, fullScreenDist);
-      imageReveal = max(imageReveal, fullScreenMask);
+      imageReveal = 1.0;
     }
 
-    // ──── 6. 最终混合 ────
-    // 纯黑透明背景
-    vec3 col = vec3(0.0);
-    float alpha = 0.0;
-
-    // 先画植物
-    if (plantAlpha > 0.01) {
-      col = plantCol;
-      alpha = plantAlpha * 0.85;
-    }
-
-    // 花朵叠加
-    if (flowerAlpha > 0.01) {
-      col = mix(col, flowerCol, flowerAlpha);
-      alpha = max(alpha, flowerAlpha * 0.9);
-    }
-
-    // 图片叠加：图片优先级最高，逐渐覆盖植物和花朵
-    if (imageReveal > 0.01) {
-      col = mix(col, imageCol, imageReveal * 0.92);
-      alpha = max(alpha, imageReveal * 0.95);
-    }
-
-    // 粒子散落光点
+    // ──── 6. 透明 Three.js 动效层 ────
+    // 图片由 DOM 的全屏 <img> 负责；canvas 只输出粒子，避免任何圆形/方形裁切。
     float particleStrength = 0.0;
-    if (flowerGrowth > 0.4) {
+    if (uHasImage > 0.5 && uGrowth > 0.2) {
       for (int i = 0; i < 5; i++) {
         vec2 pPos = vec2(
-          tipX + sin(float(i) * 1.8 + uTime * 0.4) * 0.1,
-          yTip + cos(float(i) * 2.5 + uTime * 0.5) * 0.1
+          sin(float(i) * 1.8 + uTime * 0.4) * 0.38,
+          cos(float(i) * 2.5 + uTime * 0.5) * 0.28
         );
         float dist = length(uv - pPos);
-        particleStrength += smoothstep(0.007, 0.0, dist) * 0.5 * flowerGrowth;
+        particleStrength += (1.0 - smoothstep(0.0, 0.007, dist)) * 0.22 * uGrowth;
       }
     }
-    col += vec3(1.0, 0.9, 0.7) * particleStrength;
-    alpha = max(alpha, particleStrength);
-
-    gl_FragColor = vec4(col, alpha);
+    gl_FragColor = vec4(vec3(1.0, 0.92, 0.72), particleStrength);
   }
 `;
