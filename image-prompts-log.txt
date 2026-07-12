@@ -1,0 +1,3609 @@
+EchoVibe generated image prompt log
+
+Every real /api/generate-image request appends one entry below.
+Each entry includes:
+- request_id
+- status
+- engine
+- prompt_mode
+- image_url
+- audio_values
+- classifier_flags
+- visual_instructions
+- raw_prompt
+- audio_template_prompt
+- final_provider_prompt
+
+
+================================================================================
+timestamp: 2026-07-12T08:05:26.517Z
+request_id: image-mrhid8ok-2brhtw
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/35/20260712/033ed294/2ed0616a-01a0-4e76-b5b1-ff8d2ad6a1793649949346.png?Expires=1783929923&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=%2FdntgHVOqHC41oJGeZsxGXK2ACs%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.052985630299692145,
+  "brightness": 0.042007776540232016,
+  "bassIntensity": 0.10766711229946525,
+  "midPresence": 0.07799625526603214,
+  "trebleIntensity": 0.0027007283409817818,
+  "rhythmDensity": 0.00871954192963232,
+  "dynamicContrast": 0.0034195830421775396,
+  "warmth": 0.41375618077096527,
+  "emotionalEnergy": 0.03527919495166821,
+  "softness": 0.8473449535595676,
+  "intimacy": 0.7239765808827304,
+  "density": 0.03575378694922936,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.41375618077096527 (level: neutral)
+
+Energy:
+0.03527919495166821 (level: low)
+
+Softness:
+0.8473449535595676 (level: extremely soft)
+
+Intimacy:
+0.7239765808827304 (level: very close)
+
+Density:
+0.03575378694922936 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.2301511430189533, pulse intensity: 0.3956349118146768
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2837624196731831, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+67074
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.053
+Brightness: 0.042
+Bass intensity: 0.108
+Mid presence: 0.078
+Treble intensity: 0.003
+Rhythm density: 0.009
+Dynamic contrast: 0.003
+
+Emotional warmth: 0.414
+Emotional energy: 0.035
+Softness: 0.847
+Intimacy: 0.724
+Density: 0.036
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.053
+Brightness: 0.042
+Bass intensity: 0.108
+Mid presence: 0.078
+Treble intensity: 0.003
+Rhythm density: 0.009
+Dynamic contrast: 0.003
+
+Emotional warmth: 0.414
+Emotional energy: 0.035
+Softness: 0.847
+Intimacy: 0.724
+Density: 0.036
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:05:49.828Z
+request_id: image-mrhidq0o-qpczrm
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/28/20260712/033ed294/ab6247c2-ad91-463d-9742-e37656349ff0639518791.png?Expires=1783929946&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=QUgGc44oeYZ7VbXBPrfAf3TDqpc%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.05725552590007592,
+  "brightness": 0.03031574082916301,
+  "bassIntensity": 0.13135634419056874,
+  "midPresence": 0.08072052716271781,
+  "trebleIntensity": 0.0011481312920612041,
+  "rhythmDensity": 0.031118908885705194,
+  "dynamicContrast": 0.0152897801504847,
+  "warmth": 0.42038052595459324,
+  "emotionalEnergy": 0.04680087909432763,
+  "softness": 0.8419532639725362,
+  "intimacy": 0.7164552861235396,
+  "density": 0.05109695488374389,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.42038052595459324 (level: neutral)
+
+Energy:
+0.04680087909432763 (level: low)
+
+Softness:
+0.8419532639725362 (level: extremely soft)
+
+Intimacy:
+0.7164552861235396 (level: very close)
+
+Density:
+0.05109695488374389 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.2523675058832726, pulse intensity: 0.40249584740512834
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.28916601475228226, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+92326
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.057
+Brightness: 0.030
+Bass intensity: 0.131
+Mid presence: 0.081
+Treble intensity: 0.001
+Rhythm density: 0.031
+Dynamic contrast: 0.015
+
+Emotional warmth: 0.420
+Emotional energy: 0.047
+Softness: 0.842
+Intimacy: 0.716
+Density: 0.051
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.057
+Brightness: 0.030
+Bass intensity: 0.131
+Mid presence: 0.081
+Treble intensity: 0.001
+Rhythm density: 0.031
+Dynamic contrast: 0.015
+
+Emotional warmth: 0.420
+Emotional energy: 0.047
+Softness: 0.842
+Intimacy: 0.716
+Density: 0.051
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:06:15.523Z
+request_id: image-mrhiebv2-m1wybx
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/f3/20260712/033ed294/653bd34d-24ff-47d1-85d8-04a6f2e238902702764640.png?Expires=1783929973&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=fXch4un5%2FNWlH5xhZ0vjZ3TCD4c%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.06490144966461663,
+  "brightness": 0.05013880738313321,
+  "bassIntensity": 0.14865454545454548,
+  "midPresence": 0.10757958287824414,
+  "trebleIntensity": 0.003959421499096092,
+  "rhythmDensity": 0.08354908115148804,
+  "dynamicContrast": 0.010723209456857974,
+  "warmth": 0.4379098242991693,
+  "emotionalEnergy": 0.07236050225936519,
+  "softness": 0.8432525977468874,
+  "intimacy": 0.6999070773630506,
+  "density": 0.08514013221439165,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": false,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Centered but spacious, with a clear main form and controlled surrounding negative space.",
+  "particleInstruction": "Use very few particles, soft and distant.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": []
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.4379098242991693 (level: neutral)
+
+Energy:
+0.07236050225936519 (level: low)
+
+Softness:
+0.8432525977468874 (level: extremely soft)
+
+Intimacy:
+0.6999070773630506 (level: very close)
+
+Density:
+0.08514013221439165 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.3340668759150593, pulse intensity: 0.42772653520906245
+
+Particle density:
+Particle density level: 0.08514013221439165 (low), size: small, brightness: 0.3014933798196464, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+15623
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.065
+Brightness: 0.050
+Bass intensity: 0.149
+Mid presence: 0.108
+Treble intensity: 0.004
+Rhythm density: 0.084
+Dynamic contrast: 0.011
+
+Emotional warmth: 0.438
+Emotional energy: 0.072
+Softness: 0.843
+Intimacy: 0.700
+Density: 0.085
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Centered but spacious, with a clear main form and controlled surrounding negative space.
+
+Particle behavior:
+Use very few particles, soft and distant.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=false, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.065
+Brightness: 0.050
+Bass intensity: 0.149
+Mid presence: 0.108
+Treble intensity: 0.004
+Rhythm density: 0.084
+Dynamic contrast: 0.011
+
+Emotional warmth: 0.438
+Emotional energy: 0.072
+Softness: 0.843
+Intimacy: 0.700
+Density: 0.085
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Centered but spacious, with a clear main form and controlled surrounding negative space.
+
+Particle behavior:
+Use very few particles, soft and distant.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=false, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:06:35.262Z
+request_id: image-mrhierfi-qbeoxp
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/ae/20260712/033ed294/567149dd-2642-4770-a115-685d1cd2d2651573323864.png?Expires=1783929993&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=0oqJrftJ13rVbJ18JSr3LVEunE0%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.06692702293501619,
+  "brightness": 0.07655822628778566,
+  "bassIntensity": 0.14910873440285202,
+  "midPresence": 0.11825323763457636,
+  "trebleIntensity": 0.005021489535530524,
+  "rhythmDensity": 0.029237793345920415,
+  "dynamicContrast": 0.014445986772246159,
+  "warmth": 0.4436056551957047,
+  "emotionalEnergy": 0.05185133109937788,
+  "softness": 0.8410194852764412,
+  "intimacy": 0.7125733913427627,
+  "density": 0.06001614026845336,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.4436056551957047 (level: neutral)
+
+Energy:
+0.05185133109937788 (level: low)
+
+Softness:
+0.8410194852764412 (level: extremely soft)
+
+Intimacy:
+0.7125733913427627 (level: very close)
+
+Density:
+0.06001614026845336 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.1074737710985503, pulse intensity: 0.3215728611002149
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2939732110632357, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+38390
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.067
+Brightness: 0.077
+Bass intensity: 0.149
+Mid presence: 0.118
+Treble intensity: 0.005
+Rhythm density: 0.029
+Dynamic contrast: 0.014
+
+Emotional warmth: 0.444
+Emotional energy: 0.052
+Softness: 0.841
+Intimacy: 0.713
+Density: 0.060
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.067
+Brightness: 0.077
+Bass intensity: 0.149
+Mid presence: 0.118
+Treble intensity: 0.005
+Rhythm density: 0.029
+Dynamic contrast: 0.014
+
+Emotional warmth: 0.444
+Emotional energy: 0.052
+Softness: 0.841
+Intimacy: 0.713
+Density: 0.060
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:06:57.462Z
+request_id: image-mrhif6pv-bqb8r4
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/2f/20260712/033ed294/78b565ca-0e0c-4cd2-8b37-50c18d6c54811195277553.png?Expires=1783930014&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=al1caRCcesbcqawmcamrFL3i3bM%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.06106493883419468,
+  "brightness": 0.04624522522879684,
+  "bassIntensity": 0.16243720628747368,
+  "midPresence": 0.07570525665454672,
+  "trebleIntensity": 0.006282031832720191,
+  "rhythmDensity": 0.017116670176206765,
+  "dynamicContrast": 0.007709519521281242,
+  "warmth": 0.4225548244593154,
+  "emotionalEnergy": 0.043485631370999506,
+  "softness": 0.8439465290979072,
+  "intimacy": 0.7182416099805607,
+  "density": 0.049295750883893485,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.4225548244593154 (level: neutral)
+
+Energy:
+0.043485631370999506 (level: low)
+
+Softness:
+0.8439465290979072 (level: extremely soft)
+
+Intimacy:
+0.7182416099805607 (level: very close)
+
+Density:
+0.049295750883893485 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.0893013103860034, pulse intensity: 0.3161797437274591
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2881008314835176, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+58862
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.061
+Brightness: 0.046
+Bass intensity: 0.162
+Mid presence: 0.076
+Treble intensity: 0.006
+Rhythm density: 0.017
+Dynamic contrast: 0.008
+
+Emotional warmth: 0.423
+Emotional energy: 0.043
+Softness: 0.844
+Intimacy: 0.718
+Density: 0.049
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.061
+Brightness: 0.046
+Bass intensity: 0.162
+Mid presence: 0.076
+Treble intensity: 0.006
+Rhythm density: 0.017
+Dynamic contrast: 0.008
+
+Emotional warmth: 0.423
+Emotional energy: 0.043
+Softness: 0.844
+Intimacy: 0.718
+Density: 0.049
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:07:21.225Z
+request_id: image-mrhifnwf-6m11y6
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/06/20260712/033ed294/331642fd-8c75-4695-b52b-be715fd5af293306649024.png?Expires=1783930038&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=a6SGECFg3jJJFpR5wdgwtKak1Rc%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.06644771868762984,
+  "brightness": 0.023337106485572752,
+  "bassIntensity": 0.20274732620320857,
+  "midPresence": 0.07731825037707389,
+  "trebleIntensity": 0.0008223169586983728,
+  "rhythmDensity": 0.017989617111891957,
+  "dynamicContrast": 0.0073628484573563914,
+  "warmth": 0.4328689237083578,
+  "emotionalEnergy": 0.04706447805733469,
+  "softness": 0.8460307648357773,
+  "intimacy": 0.7156011223125937,
+  "density": 0.05580945747910945,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.4328689237083578 (level: neutral)
+
+Energy:
+0.04706447805733469 (level: low)
+
+Softness:
+0.8460307648357773 (level: extremely soft)
+
+Intimacy:
+0.7156011223125937 (level: very close)
+
+Density:
+0.05580945747910945 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.2759222435379416, pulse intensity: 0.40977010462201136
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2907700620679368, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+49380
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.066
+Brightness: 0.023
+Bass intensity: 0.203
+Mid presence: 0.077
+Treble intensity: 0.001
+Rhythm density: 0.018
+Dynamic contrast: 0.007
+
+Emotional warmth: 0.433
+Emotional energy: 0.047
+Softness: 0.846
+Intimacy: 0.716
+Density: 0.056
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.066
+Brightness: 0.023
+Bass intensity: 0.203
+Mid presence: 0.077
+Treble intensity: 0.001
+Rhythm density: 0.018
+Dynamic contrast: 0.007
+
+Emotional warmth: 0.433
+Emotional energy: 0.047
+Softness: 0.846
+Intimacy: 0.716
+Density: 0.056
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:07:45.609Z
+request_id: image-mrhig631-dzr2cf
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-0484.oss-cn-wulanchabu.aliyuncs.com/1d/12/20260712/033ed294/83f1aa12-e0fb-451f-9b05-37fec013004b1060612175.png?Expires=1783930062&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=JGToPd4tft7qaJ%2Fgrz%2BuXQFcB30%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.07598772032085505,
+  "brightness": 0.06965131079695817,
+  "bassIntensity": 0.19427807486631013,
+  "midPresence": 0.12855276434181095,
+  "trebleIntensity": 0.006534426713947988,
+  "rhythmDensity": 0.04840739849554544,
+  "dynamicContrast": 0.02498474948171959,
+  "warmth": 0.45792602868277105,
+  "emotionalEnergy": 0.06495559159073121,
+  "softness": 0.8352205759092584,
+  "intimacy": 0.7037036762317288,
+  "density": 0.07909791023478423,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.45792602868277105 (level: neutral)
+
+Energy:
+0.06495559159073121 (level: low)
+
+Softness:
+0.8352205759092584 (level: extremely soft)
+
+Intimacy:
+0.7037036762317288 (level: very close)
+
+Density:
+0.07909791023478423 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.1355619329946507, pulse intensity: 0.3299087026951867
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.300933360078225, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+12024
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.076
+Brightness: 0.070
+Bass intensity: 0.194
+Mid presence: 0.129
+Treble intensity: 0.007
+Rhythm density: 0.048
+Dynamic contrast: 0.025
+
+Emotional warmth: 0.458
+Emotional energy: 0.065
+Softness: 0.835
+Intimacy: 0.704
+Density: 0.079
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.076
+Brightness: 0.070
+Bass intensity: 0.194
+Mid presence: 0.129
+Treble intensity: 0.007
+Rhythm density: 0.048
+Dynamic contrast: 0.025
+
+Emotional warmth: 0.458
+Emotional energy: 0.065
+Softness: 0.835
+Intimacy: 0.704
+Density: 0.079
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:08:09.467Z
+request_id: image-mrhigp7h-pivg9r
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-result-wlcb-acdr-1.oss-cn-wulanchabu-acdr-1.aliyuncs.com/1d/0b/20260712/0a6c47d9/ce0dcecf-b16e-40a3-9b90-0acfc13af59d1045641325.png?Expires=1783930087&OSSAccessKeyId=LTAI5tKPD3TMqf2Lna1fASuh&Signature=4UBFjYS37%2BQz2HNpgbc7R4UtDdo%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.0711488355407673,
+  "brightness": 0.0587408923191942,
+  "bassIntensity": 0.18501336898395715,
+  "midPresence": 0.11105024184740209,
+  "trebleIntensity": 0.008356126581838406,
+  "rhythmDensity": 0.01465805006181741,
+  "dynamicContrast": 0.005403352050994625,
+  "warmth": 0.445991275167403,
+  "emotionalEnergy": 0.04855252134918735,
+  "softness": 0.8443736796708592,
+  "intimacy": 0.7143185114912004,
+  "density": 0.05806564793310831,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.445991275167403 (level: neutral)
+
+Energy:
+0.04855252134918735 (level: low)
+
+Softness:
+0.8443736796708592 (level: extremely soft)
+
+Intimacy:
+0.7143185114912004 (level: very close)
+
+Density:
+0.05806564793310831 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.291906040838609, pulse intensity: 0.4147062773178057
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2929399615597633, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+81097
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.071
+Brightness: 0.059
+Bass intensity: 0.185
+Mid presence: 0.111
+Treble intensity: 0.008
+Rhythm density: 0.015
+Dynamic contrast: 0.005
+
+Emotional warmth: 0.446
+Emotional energy: 0.049
+Softness: 0.844
+Intimacy: 0.714
+Density: 0.058
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.071
+Brightness: 0.059
+Bass intensity: 0.185
+Mid presence: 0.111
+Treble intensity: 0.008
+Rhythm density: 0.015
+Dynamic contrast: 0.005
+
+Emotional warmth: 0.446
+Emotional energy: 0.049
+Softness: 0.844
+Intimacy: 0.714
+Density: 0.058
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================
+
+================================================================================
+timestamp: 2026-07-12T08:08:37.479Z
+request_id: image-mrhih5bp-t8hzbs
+status: success
+engine: wanx
+prompt_mode: audio-json-template
+image_url: https://dashscope-5859.oss-cn-wulanchabu-acdr-1.aliyuncs.com/1d/98/20260712/0a6c47d9/68cec6c8-7803-4c30-a3b2-d8b165a8d245736020401.png?Expires=1783930113&OSSAccessKeyId=LTAI5tPxpiCM2hjmWrFXrym1&Signature=78dqGRlUF5OOKloy0omjIZXNYC4%3D
+error: 
+
+audio_values:
+{
+  "soundEnergy": 0.07275960606500761,
+  "brightness": 0.08081673876024201,
+  "bassIntensity": 0.1824866310160428,
+  "midPresence": 0.11293535132886046,
+  "trebleIntensity": 0.01017278542622722,
+  "rhythmDensity": 0.05281893619408917,
+  "dynamicContrast": 0.02800154972749187,
+  "warmth": 0.44606857307752495,
+  "emotionalEnergy": 0.06478333811664024,
+  "softness": 0.8324387502370745,
+  "intimacy": 0.7040534432222243,
+  "density": 0.077341929392233,
+  "moodKeywords": [
+    "calm",
+    "soft",
+    "close",
+    "sparse"
+  ]
+}
+
+classifier_flags:
+{
+  "isFastEnergetic": false,
+  "isFastHot": false,
+  "isSharp": false,
+  "isSoftIntimate": true,
+  "isAiry": false,
+  "isQuietLowEnergy": true
+}
+
+visual_instructions:
+{
+  "colorInstruction": "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.",
+  "motionInstruction": "Very slow, calm, almost still, with a subtle breathing pulse.",
+  "shapeInstruction": "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.",
+  "edgeInstruction": "Use soft rounded edges, silky translucent membranes and diffused contours.",
+  "compositionInstruction": "Compact, intimate, center-focused, gathered close to the emotional core.",
+  "particleInstruction": "Use sparse delicate particles and minimal floating light dust.",
+  "massInstruction": "Use light upper extensions and minimal lower weight.",
+  "hardConstraints": [
+    "This sound feels soft, close and intimate.\n\nThe form must be:\ncenter-focused,\ncompact,\nwarm,\nrounded,\nsilky,\nslow,\ngentle.\n\nUse fewer particles and more soft translucent folds.\nAvoid aggressive expansion or sharp edges."
+  ]
+}
+
+raw_prompt:
+Create a single abstract emotional form generated from sound emotion.
+
+The image is NOT an illustration, NOT a background, NOT a landscape,
+and NOT a decorative abstract artwork.
+
+The main subject must be one unique organic emotional shape,
+like a living visual manifestation of sound feeling.
+
+The shape should feel as if an invisible emotion has become physically visible.
+
+---
+
+Visual style:
+
+Translucent Ethereal Soft Glow.
+
+Use:
+- highly transparent layered membranes
+- delicate glass-like sheets
+- soft luminous diffusion
+- glowing inner light
+- subtle floating particles
+- elegant organic curves
+- deep atmospheric background
+
+The material should feel like:
+light passing through silk,
+liquid glass,
+morning mist,
+transparent petals,
+soft energy layers.
+
+---
+
+Shape generation:
+
+Generate a completely abstract non-object form.
+
+Do NOT create:
+- sphere
+- orb
+- bubble
+- icon
+- flower illustration
+- animal
+- object
+- symbol
+
+The silhouette should be unique and unpredictable.
+
+Use:
+- flowing asymmetric curves
+- layered translucent structures
+- organic growth patterns
+- emotional tension
+- spatial depth
+
+The form should have:
+a clear center of emotional energy,
+multiple transparent layers,
+a recognizable silhouette,
+and a feeling of movement frozen in time.
+
+---
+
+Emotion parameters:
+
+Warmth:
+0.44606857307752495 (level: neutral)
+
+Energy:
+0.06478333811664024 (level: low)
+
+Softness:
+0.8324387502370745 (level: extremely soft)
+
+Intimacy:
+0.7040534432222243 (level: very close)
+
+Density:
+0.077341929392233 (level: sparse)
+
+
+Translate these emotions into:
+
+Color:
+Use color palette: #06B6D4, #3B82F6, #8B5CF6, #10B981. Primary color: #06B6D4 (neutral).
+
+Shape tension:
+abstract shape family: cocoon and fold and veil. Slow expansion, gentle curves, relaxed structure. Compact center-focused structure. Rounded flowing membranes.
+
+Movement:
+Movement style: slow_gentle_pulse, direction: inward_outward, speed factor: 1.1314151466655091, pulse intensity: 0.3286780435265382
+
+Particle density:
+Particle density level: 0.08 (low), size: small, brightness: 0.2994415640159591, movement: slow_float
+
+Composition:
+Layout: center_focused, space: intimate, visual weight: soft_center_glow
+
+---
+
+Shape behavior examples:
+
+Low energy:
+slow expansion, gentle curves, relaxed structure.
+
+High energy:
+larger expansion, stronger directional movement, more dynamic layers.
+
+High intimacy:
+compact center-focused structure.
+
+High openness:
+larger spatial expansion.
+
+High softness:
+rounded flowing membranes.
+
+Low softness:
+sharper edges and stronger contrast.
+
+---
+
+Variation:
+
+Generate a new unique silhouette.
+
+Random seed:
+35209
+
+Do not repeat previous shapes.
+
+Maintain the same visual identity but create a different emotional organism.
+
+---
+
+Output:
+
+A premium abstract emotional visualization of sound,
+where the viewer can feel the emotion of the sound without knowing the source
+
+audio_template_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.073
+Brightness: 0.081
+Bass intensity: 0.182
+Mid presence: 0.113
+Treble intensity: 0.010
+Rhythm density: 0.053
+Dynamic contrast: 0.028
+
+Emotional warmth: 0.446
+Emotional energy: 0.065
+Softness: 0.832
+Intimacy: 0.704
+Density: 0.077
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true.
+
+final_provider_prompt:
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: 0.073
+Brightness: 0.081
+Bass intensity: 0.182
+Mid presence: 0.113
+Treble intensity: 0.010
+Rhythm density: 0.053
+Dynamic contrast: 0.028
+
+Emotional warmth: 0.446
+Emotional energy: 0.065
+Softness: 0.832
+Intimacy: 0.704
+Density: 0.077
+Mood keywords: calm, soft, close, sparse
+
+Visual translation:
+
+Color:
+Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+Motion:
+Very slow, calm, almost still, with a subtle breathing pulse.
+
+Shape:
+Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+Edge quality:
+Use soft rounded edges, silky translucent membranes and diffused contours.
+
+Composition:
+Compact, intimate, center-focused, gathered close to the emotional core.
+
+Particle behavior:
+Use sparse delicate particles and minimal floating light dust.
+
+Mass distribution:
+Use light upper extensions and minimal lower weight.
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Hard audio-emotion constraints:
+
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Runtime classification flags:
+fast_hot=false, sharp=false, soft_intimate=true, airy=false, quiet_low_energy=true. Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form. Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen. No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text. The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+================================================================================

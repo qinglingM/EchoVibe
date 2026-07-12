@@ -19,6 +19,7 @@ const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 25000);
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
 const DATA_DIR = path.join(__dirname, ".data");
 const JOURNAL_DB_PATH = path.join(DATA_DIR, "daily_vibes.json");
+const IMAGE_PROMPT_LOG_PATH = path.join(ROOT, "image-prompts-log.txt");
 const MAX_DAILY_FRAGMENTS = Number(process.env.MAX_DAILY_FRAGMENTS || 5);
 
 const SYSTEM_PROMPT = `You are EchoVibe's synesthesia audio analysis engine.
@@ -245,6 +246,43 @@ function sendJson(res, status, payload) {
   res.end(body);
 }
 
+function appendImagePromptLog(entry = {}) {
+  try {
+    const lines = [
+      "\n================================================================================",
+      `timestamp: ${new Date().toISOString()}`,
+      `request_id: ${entry.requestId || "unknown"}`,
+      `status: ${entry.status || "unknown"}`,
+      `engine: ${entry.engine || "unknown"}`,
+      `prompt_mode: ${entry.promptMode || "unknown"}`,
+      `image_url: ${entry.imageUrl || ""}`,
+      `error: ${entry.error || ""}`,
+      "",
+      "audio_values:",
+      JSON.stringify(entry.values || null, null, 2),
+      "",
+      "classifier_flags:",
+      JSON.stringify(entry.flags || null, null, 2),
+      "",
+      "visual_instructions:",
+      JSON.stringify(entry.instructions || null, null, 2),
+      "",
+      "raw_prompt:",
+      entry.rawPrompt || "",
+      "",
+      "audio_template_prompt:",
+      entry.prompt || "",
+      "",
+      "final_provider_prompt:",
+      entry.finalProviderPrompt || "",
+      "================================================================================\n"
+    ];
+    fs.appendFileSync(IMAGE_PROMPT_LOG_PATH, lines.join("\n"), "utf8");
+  } catch (err) {
+    console.warn(`[ImagePromptLog] Failed to append prompt log: ${err.message}`);
+  }
+}
+
 function sendError(res, status, message, code = "PROXY_ERROR") {
   sendJson(res, status, {
     error: {
@@ -464,9 +502,28 @@ async function handleGenerateImage(req, res) {
     return;
   }
 
-  const prompt = body.prompt;
+  const audioJson = body.audio_json && typeof body.audio_json === "object" ? body.audio_json : null;
+  const rawPrompt = typeof body.prompt === "string" ? body.prompt : "";
+  const promptDebug = audioJson ? buildInstructionSetFromAudioJson(audioJson) : null;
+  const prompt = audioJson ? buildAudioDrivenImagePrompt(audioJson) : rawPrompt;
   if (!prompt || typeof prompt !== "string") {
-    sendError(res, 400, "Missing prompt", "BAD_REQUEST");
+    sendError(res, 400, "Missing prompt or audio_json", "BAD_REQUEST");
+    return;
+  }
+  const promptMode = audioJson ? "audio-json-template" : "raw-prompt";
+  const finalProviderPrompt = buildImmersiveImagePrompt(prompt);
+
+  if (body.dry_run === true) {
+    sendJson(res, 200, {
+      success: true,
+      dry_run: true,
+      prompt_mode: promptMode,
+      values: promptDebug?.values || null,
+      flags: promptDebug?.flags || null,
+      instructions: promptDebug?.instructions || null,
+      prompt,
+      immersive_prompt: finalProviderPrompt
+    });
     return;
   }
 
@@ -478,14 +535,14 @@ async function handleGenerateImage(req, res) {
 
   if (wanxApiKey) {
     try {
-      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"}`);
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"} prompt_mode=${promptMode}`);
       imageUrl = await generateWithWanx(prompt);
       engine = "wanx";
     } catch (err) {
       console.error("[Wanx] Live image generation failed, trying NanoBanana:", err.message);
       if (nanoApiKey) {
         try {
-          console.log(`[EchoVibe API][ImageModel][FALLBACK] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
+          console.log(`[EchoVibe API][ImageModel][FALLBACK] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"} prompt_mode=${promptMode}`);
           imageUrl = await generateWithNanoBanana(prompt);
           engine = "nanobanana";
         } catch (nbErr) {
@@ -495,7 +552,7 @@ async function handleGenerateImage(req, res) {
     }
   } else if (nanoApiKey) {
     try {
-      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"} prompt_mode=${promptMode}`);
       imageUrl = await generateWithNanoBanana(prompt);
       engine = "nanobanana";
     } catch (err) {
@@ -504,9 +561,42 @@ async function handleGenerateImage(req, res) {
   }
 
   if (imageUrl) {
+    appendImagePromptLog({
+      requestId,
+      status: "success",
+      engine,
+      promptMode,
+      imageUrl,
+      rawPrompt,
+      prompt,
+      finalProviderPrompt,
+      values: promptDebug?.values || null,
+      flags: promptDebug?.flags || null,
+      instructions: promptDebug?.instructions || null
+    });
     console.log(`[EchoVibe API][ImageModel][END] ${requestId} engine=${engine}`);
-    sendJson(res, 200, { success: true, image_url: imageUrl, engine, request_id: requestId });
+    sendJson(res, 200, {
+      success: true,
+      image_url: imageUrl,
+      engine,
+      request_id: requestId,
+      prompt_mode: promptMode,
+      prompt_preview: prompt.replace(/\s+/g, " ").trim().slice(0, 260)
+    });
   } else {
+    appendImagePromptLog({
+      requestId,
+      status: "failed",
+      engine,
+      promptMode,
+      error: "Failed to generate image from prompt",
+      rawPrompt,
+      prompt,
+      finalProviderPrompt,
+      values: promptDebug?.values || null,
+      flags: promptDebug?.flags || null,
+      instructions: promptDebug?.instructions || null
+    });
     console.error(`[EchoVibe API][ImageModel][ERROR] ${requestId} no image generated`);
     sendError(res, 500, "Failed to generate image from prompt", "SERVER_ERROR");
   }
@@ -1198,6 +1288,296 @@ A premium abstract emotional visualization of sound,
 where the viewer can feel the emotion of the sound without knowing the source`;
 }
 
+function num(value, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}
+
+function buildInstructionSetFromAudioJson(audioJson = {}) {
+  const sound = audioJson.sound_profile || {};
+  const emotion = audioJson.emotional_profile || {};
+  const visual = audioJson.visual_profile || {};
+  const visualShape = visual.shape || {};
+
+  const soundEnergy = num(sound.energy, 0.35);
+  const brightness = num(sound.brightness, 0.35);
+  const bassIntensity = num(sound.bass_intensity ?? sound.bassIntensity, 0.25);
+  const midPresence = num(sound.mid_presence ?? sound.midPresence, 0.35);
+  const trebleIntensity = num(sound.treble_intensity ?? sound.trebleIntensity, 0.35);
+  const rhythmDensity = num(sound.rhythm_density ?? sound.rhythmDensity, 0.25);
+  const dynamicContrast = num(sound.dynamic_contrast ?? sound.dynamicContrast, 0.25);
+  const warmth = num(emotion.warmth, 0.45);
+  const emotionalEnergy = num(emotion.energy, soundEnergy);
+  const softness = num(emotion.softness, 0.55);
+  const intimacy = num(emotion.intimacy, 0.5);
+  const density = num(emotion.density, 0.35);
+  const shapeComplexity = num(visual.shape_complexity ?? visualShape.shape_complexity, density);
+  const moodKeywords = Array.isArray(emotion.mood_keywords)
+    ? emotion.mood_keywords.map((word) => String(word).trim()).filter(Boolean).slice(0, 4)
+    : [];
+
+  const isFastEnergetic = soundEnergy > 0.62 && rhythmDensity > 0.5;
+  const isFastHot = isFastEnergetic && warmth > 0.6;
+  const isSharp = trebleIntensity > 0.7 && softness < 0.5;
+  const isSoftIntimate = softness > 0.75 && intimacy > 0.7;
+  const isAiry = brightness > 0.65 && bassIntensity < 0.35 && density < 0.5;
+  const isQuietLowEnergy = soundEnergy < 0.28 && rhythmDensity < 0.25 && dynamicContrast < 0.28;
+
+  let colorInstruction;
+  if (isFastHot || warmth > 0.7) {
+    colorInstruction = "Use fiery warm colors: coral red, orange, amber, peach and glowing gold. Avoid blue-dominant cold colors.";
+  } else if (isFastEnergetic) {
+    colorInstruction = "Use vivid high-saturation energetic colors with strong warm accents: magenta, electric coral, amber, hot pink, violet and bright cyan highlights. Avoid muted, sleepy or restrained palettes.";
+  } else if (warmth >= 0.4) {
+    colorInstruction = "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.";
+  } else {
+    colorInstruction = "Use cool colors: deep blue, cyan, silver white, cold violet and misty blue highlights.";
+  }
+
+  let motionInstruction;
+  if (isFastEnergetic) {
+    motionInstruction = "Fast-paced, rhythmic, outward-moving, visibly pulsing, with energetic directional flow.";
+  } else if (isAiry) {
+    motionInstruction = "Light, upward, floating, gently rising.";
+  } else if (isQuietLowEnergy) {
+    motionInstruction = "Very slow, calm, almost still, with a subtle breathing pulse.";
+  } else {
+    motionInstruction = "Slow to moderate, breathing-like, flowing with a clear emotional pulse.";
+  }
+
+  let shapeInstruction;
+  if (isFastEnergetic) {
+    shapeInstruction = "Use expanding translucent ribbons, blooming folds, rhythmic arcs and dynamic outward growth. The silhouette should feel like energy bursting open.";
+  } else if (isSoftIntimate) {
+    shapeInstruction = "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.";
+  } else if (isAiry) {
+    shapeInstruction = "Use thin upward arcs, airy translucent ribbons, leaf-like membranes and floating light trails.";
+  } else if (isQuietLowEnergy) {
+    shapeInstruction = "Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.";
+  } else if (shapeComplexity > 0.62 || density > 0.62) {
+    shapeInstruction = "Use layered translucent structures, interwoven folds, complex flowing ribbons and a distinctive non-spherical silhouette.";
+  } else {
+    shapeInstruction = "Use a clear abstract non-spherical silhouette with flowing translucent membranes and gentle organic variation.";
+  }
+
+  let edgeInstruction;
+  if (isSharp) {
+    edgeInstruction = "Use brighter edges, sharper luminous accents, thin filaments and high-frequency highlights.";
+  } else if (softness > 0.68) {
+    edgeInstruction = "Use soft rounded edges, silky translucent membranes and diffused contours.";
+  } else {
+    edgeInstruction = "Use balanced luminous edges with some crisp highlights and some soft diffusion.";
+  }
+
+  let compositionInstruction;
+  if (intimacy > 0.7 || isSoftIntimate) {
+    compositionInstruction = "Compact, intimate, center-focused, gathered close to the emotional core.";
+  } else if (intimacy < 0.38 || isFastEnergetic) {
+    compositionInstruction = "Open, expansive, outward-spreading, filling more of the surrounding space.";
+  } else if (isAiry) {
+    compositionInstruction = "Open, breathable, upward-oriented, with more space around the form.";
+  } else {
+    compositionInstruction = "Centered but spacious, with a clear main form and controlled surrounding negative space.";
+  }
+
+  let particleInstruction;
+  if (density > 0.65 || isFastEnergetic) {
+    particleInstruction = "Use many luminous particles, rhythmic spark points and dense floating light fragments.";
+  } else if (isSoftIntimate) {
+    particleInstruction = "Use sparse delicate particles and minimal floating light dust.";
+  } else if (isAiry) {
+    particleInstruction = "Use small bright particles drifting upward.";
+  } else if (isQuietLowEnergy) {
+    particleInstruction = "Use very few particles, soft and distant.";
+  } else {
+    particleInstruction = "Use a moderate amount of delicate floating particles that follow the shape rhythm.";
+  }
+
+  let massInstruction;
+  if (bassIntensity > 0.62) {
+    massInstruction = "Use a heavier lower body, thicker lower membranes and a grounded visual weight near the bottom.";
+  } else if (bassIntensity < 0.28 || isAiry) {
+    massInstruction = "Use light upper extensions and minimal lower weight.";
+  } else if (isSoftIntimate) {
+    massInstruction = "Use a small coherent center with soft surrounding folds.";
+  } else {
+    massInstruction = "Use a strong central core with controlled outward extensions.";
+  }
+
+  const hardConstraints = [];
+  if (isFastEnergetic) {
+    hardConstraints.push(`This sound is fast-paced, rhythmic and high-energy.
+
+The image must not look calm, muted, sleepy, still, low-energy or meditative.
+
+Increase:
+color intensity,
+high saturation,
+bright glow,
+outward expansion,
+rhythmic repeated arcs,
+dense particles,
+bright sparks,
+dynamic tension.
+
+Avoid:
+muted palette,
+slow floating ribbons,
+quiet minimal composition,
+soft sleepy atmosphere.`);
+  }
+  if (isSharp) {
+    hardConstraints.push(`This sound is sharp, bright and piercing.
+
+The form must include:
+thin luminous filaments,
+sharper edge accents,
+higher contrast,
+brighter highlights,
+tighter energetic lines,
+visible tension.
+
+Avoid overly soft rounded sleepy shapes.`);
+  }
+  if (isSoftIntimate) {
+    hardConstraints.push(`This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.`);
+  }
+
+  return {
+    values: {
+      soundEnergy,
+      brightness,
+      bassIntensity,
+      midPresence,
+      trebleIntensity,
+      rhythmDensity,
+      dynamicContrast,
+      warmth,
+      emotionalEnergy,
+      softness,
+      intimacy,
+      density,
+      moodKeywords
+    },
+    instructions: {
+      colorInstruction,
+      motionInstruction,
+      shapeInstruction,
+      edgeInstruction,
+      compositionInstruction,
+      particleInstruction,
+      massInstruction,
+      hardConstraints
+    },
+    flags: { isFastEnergetic, isFastHot, isSharp, isSoftIntimate, isAiry, isQuietLowEnergy }
+  };
+}
+
+function buildAudioDrivenImagePrompt(audioJson = {}) {
+  const { values, instructions, flags } = buildInstructionSetFromAudioJson(audioJson);
+  const mood = values.moodKeywords.length ? values.moodKeywords.join(", ") : "none";
+  const extraConstraints = instructions.hardConstraints.length
+    ? `\n\nHard audio-emotion constraints:\n\n${instructions.hardConstraints.join("\n\n")}`
+    : "";
+
+  return `Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: ${values.soundEnergy.toFixed(3)}
+Brightness: ${values.brightness.toFixed(3)}
+Bass intensity: ${values.bassIntensity.toFixed(3)}
+Mid presence: ${values.midPresence.toFixed(3)}
+Treble intensity: ${values.trebleIntensity.toFixed(3)}
+Rhythm density: ${values.rhythmDensity.toFixed(3)}
+Dynamic contrast: ${values.dynamicContrast.toFixed(3)}
+
+Emotional warmth: ${values.warmth.toFixed(3)}
+Emotional energy: ${values.emotionalEnergy.toFixed(3)}
+Softness: ${values.softness.toFixed(3)}
+Intimacy: ${values.intimacy.toFixed(3)}
+Density: ${values.density.toFixed(3)}
+Mood keywords: ${mood}
+
+Visual translation:
+
+Color:
+${instructions.colorInstruction}
+
+Motion:
+${instructions.motionInstruction}
+
+Shape:
+${instructions.shapeInstruction}
+
+Edge quality:
+${instructions.edgeInstruction}
+
+Composition:
+${instructions.compositionInstruction}
+
+Particle behavior:
+${instructions.particleInstruction}
+
+Mass distribution:
+${instructions.massInstruction}
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.${extraConstraints}
+
+Runtime classification flags:
+fast_hot=${flags.isFastHot}, sharp=${flags.isSharp}, soft_intimate=${flags.isSoftIntimate}, airy=${flags.isAiry}, quiet_low_energy=${flags.isQuietLowEnergy}.`;
+}
+
 function normalizeFullAnalysis(input = {}, localMetrics = {}, provider = "LOCAL") {
   const rootState = input.state_code || (input.state?.state_code === "ACTIVE" ? "AMBIENT" : input.state?.state_code) || "IDLE";
   const stateCode = ["IDLE", "AMBIENT", "ALERT"].includes(rootState) ? rootState : "AMBIENT";
@@ -1424,6 +1804,7 @@ function summarizeGoogleError(errorText) {
 function buildImmersiveImagePrompt(prompt) {
   return [
     String(prompt || "").trim(),
+    "Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form.",
     "Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen.",
     "No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text.",
     "The abstract sound form must dissolve naturally into the background with no visible enclosing shape."

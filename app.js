@@ -809,7 +809,10 @@ class EchoVibeStateMachine {
       const response = await fetch("/api/generate-image", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt })
+        body: JSON.stringify({
+          prompt,
+          audio_json: apiData
+        })
       });
 
       if (!response.ok) {
@@ -823,7 +826,9 @@ class EchoVibeStateMachine {
         console.info(`[EchoVibe Test][ImageModel][END] ${requestId}`, {
           engine: payload.engine || runtimeConfig.image_provider || "unknown",
           imageUrl,
-          serverRequestId: payload.request_id || null
+          serverRequestId: payload.request_id || null,
+          promptMode: payload.prompt_mode || "unknown",
+          promptPreview: payload.prompt_preview || null
         });
         console.log(`[HomeVisual] Image generated successfully: ${imageUrl}`);
         if (lensContentEl) {
