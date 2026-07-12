@@ -48,9 +48,27 @@ class GrowthRenderer {
       uColorOuter: { value: new THREE.Color("#06B6D4") },
       uColorCenter: { value: new THREE.Color("#F6FEFF") },
       uSeedX: { value: 0.5 },
+      uEnergy: { value: 0.2 },
+      uRhythm: { value: 0.2 },
+      uTreble: { value: 0.2 },
+      uBass: { value: 0.2 },
+      uSoftness: { value: 0.75 },
+      uBrightness: { value: 0.45 },
+      uDensity: { value: 0.25 },
+      uWarmth: { value: 0.5 },
     };
 
     this.animParams = { growth: 0.0 };
+    this.audioTarget = {
+      energy: 0.2,
+      rhythm: 0.2,
+      treble: 0.2,
+      bass: 0.2,
+      softness: 0.75,
+      brightness: 0.45,
+      density: 0.25,
+      warmth: 0.5,
+    };
     this.clock = new THREE.Clock();
     this.imageTexture = null;
     this._growthTweenFrame = null;
@@ -128,6 +146,28 @@ class GrowthRenderer {
     this.uniforms.uColorCenter.value.set(palette[2] || "#F6FEFF");
   }
 
+  setAudioState(data = {}) {
+    if (!this.webglSupported || !data) return;
+    const sound = data.sound_profile || data.soundProfile || data;
+    const emotional = data.emotional_profile || data.emotionalProfile || data;
+    const pick = (...values) => {
+      for (const value of values) {
+        const num = Number(value);
+        if (Number.isFinite(num)) return Math.max(0, Math.min(1, num));
+      }
+      return null;
+    };
+
+    this.audioTarget.energy = pick(sound.visual_energy, sound.visualEnergy, sound.energy, emotional.energy) ?? this.audioTarget.energy;
+    this.audioTarget.rhythm = pick(sound.rhythm_density, sound.rhythmDensity, sound.rhythm_density_norm, sound.rhythmDensityNorm) ?? this.audioTarget.rhythm;
+    this.audioTarget.treble = pick(sound.treble_intensity, sound.trebleIntensity) ?? this.audioTarget.treble;
+    this.audioTarget.bass = pick(sound.bass_intensity, sound.bassIntensity) ?? this.audioTarget.bass;
+    this.audioTarget.softness = pick(emotional.softness) ?? this.audioTarget.softness;
+    this.audioTarget.brightness = pick(sound.brightness) ?? this.audioTarget.brightness;
+    this.audioTarget.density = pick(emotional.density, sound.band_richness, sound.bandRichness) ?? this.audioTarget.density;
+    this.audioTarget.warmth = pick(emotional.warmth) ?? this.audioTarget.warmth;
+  }
+
   startGrowth(durationMs = 3600) {
     if (!this.webglSupported || !this.uniforms.uImage.value) {
       return this._cssFallbackGrowth(durationMs);
@@ -187,7 +227,21 @@ class GrowthRenderer {
     if (this.disposed || !this.webglSupported) return;
     this._animFrameId = requestAnimationFrame(this._animate);
     this.uniforms.uTime.value = this.clock.getElapsedTime();
+    this._smoothAudioUniform("uEnergy", this.audioTarget.energy);
+    this._smoothAudioUniform("uRhythm", this.audioTarget.rhythm);
+    this._smoothAudioUniform("uTreble", this.audioTarget.treble);
+    this._smoothAudioUniform("uBass", this.audioTarget.bass);
+    this._smoothAudioUniform("uSoftness", this.audioTarget.softness);
+    this._smoothAudioUniform("uBrightness", this.audioTarget.brightness);
+    this._smoothAudioUniform("uDensity", this.audioTarget.density);
+    this._smoothAudioUniform("uWarmth", this.audioTarget.warmth);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  _smoothAudioUniform(name, target) {
+    const uniform = this.uniforms[name];
+    if (!uniform) return;
+    uniform.value += (target - uniform.value) * 0.055;
   }
 
   _resize() {
@@ -284,6 +338,14 @@ GrowthRenderer.FRAGMENT_SHADER = `
   uniform vec3 uColorOuter;
   uniform vec3 uColorCenter;
   uniform float uSeedX;
+  uniform float uEnergy;
+  uniform float uRhythm;
+  uniform float uTreble;
+  uniform float uBass;
+  uniform float uSoftness;
+  uniform float uBrightness;
+  uniform float uDensity;
+  uniform float uWarmth;
 
   varying vec2 vUv;
 
@@ -327,6 +389,19 @@ GrowthRenderer.FRAGMENT_SHADER = `
     return result;
   }
 
+  float particleLayer(vec2 uv, float scale, float speed) {
+    vec2 grid = uv * scale;
+    vec2 cell = floor(grid);
+    vec2 local = fract(grid);
+    float rnd = hash(cell);
+    vec2 point = vec2(hash(cell + 13.7), hash(cell + 41.3));
+    point.y = fract(point.y + uTime * speed * (0.08 + uRhythm * 0.18));
+    float d = length(local - point);
+    float sparkle = smoothstep(0.055, 0.0, d);
+    float twinkle = 0.45 + 0.55 * sin(uTime * (1.4 + uRhythm * 5.0) + rnd * 6.2831);
+    return sparkle * twinkle * step(0.72 - uDensity * 0.32 - uEnergy * 0.18, rnd);
+  }
+
   void main() {
     if (uHasImage < 0.5) {
       gl_FragColor = vec4(0.0);
@@ -335,22 +410,30 @@ GrowthRenderer.FRAGMENT_SHADER = `
 
     vec2 uv = vUv;
     vec2 centered = uv - vec2(uSeedX, 0.10);
-    vec2 imgUv = coverUv(uv);
-    vec4 tex = texture2D(uImage, imgUv);
+    float breath = 1.0 + sin(uTime * (0.65 + uRhythm * 2.2)) * 0.012 * (0.45 + uEnergy);
+    vec2 breathUv = (uv - 0.5) / breath + 0.5;
 
     float growth = smoothstep(0.0, 1.0, uGrowth);
-    float n1 = fbm(vec2(uv.x * 3.4, uv.y * 2.6 - uTime * 0.055));
-    float n2 = fbm(vec2(uv.x * 9.0 + 4.0, uv.y * 7.0 + uTime * 0.08));
+    float n1 = fbm(vec2(breathUv.x * 3.4, breathUv.y * 2.6 - uTime * (0.055 + uRhythm * 0.05)));
+    float n2 = fbm(vec2(breathUv.x * 9.0 + 4.0, breathUv.y * 7.0 + uTime * (0.08 + uTreble * 0.09)));
+
+    vec2 flow = vec2(
+      sin(breathUv.y * 16.0 + uTime * (0.22 + uRhythm * 1.8)) * (0.002 + uEnergy * 0.010),
+      cos(breathUv.x * 12.0 + uTime * (0.18 + uBass * 1.1)) * (0.0015 + uBass * 0.008)
+    );
+    flow += (vec2(n1, n2) - 0.5) * (0.004 + uEnergy * 0.016 + (1.0 - uSoftness) * 0.012);
+    vec2 imgUv = coverUv(breathUv + flow * growth);
+    vec4 tex = texture2D(uImage, imgUv);
 
     // Main living front: bottom-to-top, but curved and uneven like a form growing.
-    float verticalFront = uv.y - (growth * 1.26 - 0.10);
+    float verticalFront = breathUv.y - (growth * 1.26 - 0.10);
     verticalFront += (n1 - 0.5) * 0.22 + (n2 - 0.5) * 0.07;
 
     // A central root path makes the image begin as a seed instead of a flat wipe.
-    float rootCurve = 0.5 + sin(uv.y * 5.6 + n1 * 2.2) * (0.035 + growth * 0.06);
-    float rootDistance = abs(uv.x - rootCurve);
+    float rootCurve = 0.5 + sin(breathUv.y * 5.6 + n1 * 2.2) * (0.035 + growth * 0.06);
+    float rootDistance = abs(breathUv.x - rootCurve);
     float rootWidth = mix(0.025, 0.42, growth) * smoothstep(0.0, 0.74, growth);
-    float rootReach = smoothstep(growth + 0.16, growth - 0.10, uv.y);
+    float rootReach = smoothstep(growth + 0.16, growth - 0.10, breathUv.y);
     float rootMask = smoothstep(rootWidth, rootWidth * 0.42, rootDistance) * rootReach;
 
     float organicMask = rootMask;
@@ -365,14 +448,23 @@ GrowthRenderer.FRAGMENT_SHADER = `
     edge += (1.0 - smoothstep(0.0, 0.08, abs(rootDistance - rootWidth))) * rootReach * (1.0 - detailFill) * 0.22;
 
     vec3 color = tex.rgb;
-    color = mix(color, color * 1.18 + uColorInner * 0.12, smoothstep(0.02, 0.88, reveal));
-    color += (uColorCenter * 1.2 + uColorOuter * 0.45) * edge * (0.45 + 0.35 * sin(uTime * 2.2));
+    float pulse = 0.82 + 0.18 * sin(uTime * (1.0 + uRhythm * 4.5));
+    float membrane = smoothstep(0.18, 0.78, fbm(breathUv * vec2(5.0, 7.5) + uTime * 0.035));
+    vec3 warmGlow = mix(vec3(0.45, 0.78, 1.0), vec3(1.0, 0.58, 0.24), uWarmth);
+    color = mix(color, color * (1.08 + uBrightness * 0.2) + uColorInner * 0.10, smoothstep(0.02, 0.88, reveal));
+    color += (uColorCenter * 1.2 + uColorOuter * 0.45) * edge * (0.45 + 0.35 * pulse);
+    color += warmGlow * membrane * (0.025 + uEnergy * 0.10 + uBrightness * 0.08) * growth;
+    color += vec3(0.55, 0.85, 1.0) * uTreble * (0.04 + 0.16 * membrane) * growth;
 
     // Seed glow before the image becomes readable.
     float seed = smoothstep(0.12, 0.0, length(centered * vec2(1.2, 2.2))) * (1.0 - smoothstep(0.08, 0.34, growth));
     color += (uColorInner * 0.9 + uColorCenter * 0.55) * seed;
 
+    float particles = particleLayer(uv, 34.0 + uDensity * 34.0, 1.0) + particleLayer(uv + 17.3, 18.0, 0.55) * 0.55;
+    color += (uColorCenter * 0.7 + warmGlow * 0.55) * particles * (0.18 + uEnergy * 0.65 + uTreble * 0.35) * growth;
+
     float alpha = clamp(reveal * tex.a + seed * 0.75 + edge * 0.55, 0.0, 1.0);
+    alpha = clamp(alpha + particles * (0.08 + uDensity * 0.12) * growth, 0.0, 1.0);
     gl_FragColor = vec4(color, alpha);
   }
 `;

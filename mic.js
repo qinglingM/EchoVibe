@@ -22,6 +22,7 @@ class MicrophoneCapture {
     this.volumeHistory = [];
     this.featureHistory = [];
     this.previousLevel = 0;
+    this.previousSpectrum = null;
   }
 
   /**
@@ -65,6 +66,7 @@ class MicrophoneCapture {
       this.volumeHistory = [];
       this.featureHistory = [];
       this.previousLevel = 0;
+      this.previousSpectrum = null;
       const bufferLength = this.analyser.frequencyBinCount;
       const frequencyData = new Uint8Array(bufferLength);
       const timeDomainData = new Uint8Array(this.analyser.fftSize);
@@ -145,6 +147,7 @@ class MicrophoneCapture {
     this.volumeHistory = [];
     this.featureHistory = [];
     this.previousLevel = 0;
+    this.previousSpectrum = null;
 
     this._emitStatus("inactive");
     console.log("[Mic] 拾音已停止");
@@ -308,6 +311,15 @@ class MicrophoneCapture {
     const lowMid = bandEnergy(250, 900);
     const mid = bandEnergy(900, 2400);
     const treble = bandEnergy(2400, 9000);
+    const currentSpectrum = Array.from(frequencyData, value => value / 255);
+    let spectralFluxSum = 0;
+    if (this.previousSpectrum && this.previousSpectrum.length === currentSpectrum.length) {
+      for (let i = 0; i < currentSpectrum.length; i++) {
+        spectralFluxSum += Math.max(0, currentSpectrum[i] - this.previousSpectrum[i]);
+      }
+    }
+    this.previousSpectrum = currentSpectrum;
+    const spectralFlux = Math.min(1, spectralFluxSum / Math.max(1, bucketCount));
 
     let weighted = 0;
     let total = 0;
@@ -323,16 +335,29 @@ class MicrophoneCapture {
     const midPresence = Math.min(1, (lowMid + mid) * 0.8);
     const rhythm = Math.min(1, Math.abs(level - this.previousLevel) / 14);
     const contrast = Math.min(1, Math.max(0, level - this.previousLevel) / 20);
-    const energy = Math.min(1, (level / 34) * 0.5 + bass * 0.2 + midPresence * 0.18 + treble * 0.12);
+    const loudness = Math.min(1, level / 34);
+    const activity = Math.min(1, rhythm * 0.45 + spectralFlux * 0.35 + contrast * 0.2);
+    const clarity = Math.min(1, midPresence * 0.5 + centroid * 0.3 + loudness * 0.2);
+    const bandRichness = [bass, lowMid, mid, treble].filter(value => value > 0.08).length / 4;
+    const energy = Math.min(1, rhythm * 0.45 + spectralFlux * 0.25 + contrast * 0.15 + loudness * 0.15);
 
     return {
       energy,
+      loudness,
+      activity,
       brightness,
+      lowMid,
+      mid,
       bassIntensity,
       midPresence,
       trebleIntensity: Math.min(1, treble * 1.45),
       rhythmDensity: rhythm,
       dynamicContrast: contrast,
+      spectralFlux,
+      onsetCandidate: spectralFlux > 0.018 || contrast > 0.12 ? 1 : 0,
+      onsetRate: 0,
+      clarity,
+      bandRichness,
       spectralCentroid: centroid
     };
   }
@@ -345,15 +370,58 @@ class MicrophoneCapture {
     const max = (key) => features.length
       ? Math.max(...features.map(item => item[key] || 0))
       : 0;
+    const min = (key) => features.length
+      ? Math.min(...features.map(item => item[key] || 0))
+      : 0;
+    const normalizeRecent = (key, value) => {
+      const recentMin = min(key);
+      const recentMax = max(key);
+      const denom = recentMax - recentMin;
+      if (denom <= 0.0001) return 0;
+      return Math.max(0, Math.min(1, ((Number(value) || 0) - recentMin) / denom));
+    };
+
+    const loudness = Math.min(1, maxVol / 34);
+    const rhythmDensity = Math.max(avg("rhythmDensity"), max("rhythmDensity") * 0.75);
+    const spectralFlux = Math.max(avg("spectralFlux"), max("spectralFlux") * 0.75);
+    const dynamicContrast = Math.max(avg("dynamicContrast"), (maxVol - avgVol) / 34);
+    const onsetRate = features.length
+      ? features.reduce((sum, item) => sum + (item.onsetCandidate || 0), 0) / features.length
+      : 0;
+    const rhythmDensityNorm = normalizeRecent("rhythmDensity", rhythmDensity);
+    const spectralFluxNorm = normalizeRecent("spectralFlux", spectralFlux);
+    const dynamicContrastNorm = normalizeRecent("dynamicContrast", dynamicContrast);
+    const loudnessNorm = normalizeRecent("loudness", loudness);
+    const onsetRateNorm = Math.max(normalizeRecent("onsetCandidate", onsetRate), onsetRate);
+    const visualActivity = Math.min(1,
+      rhythmDensityNorm * 0.45 +
+      spectralFluxNorm * 0.25 +
+      dynamicContrastNorm * 0.15 +
+      loudnessNorm * 0.15
+    );
 
     return {
-      energy: Math.min(1, Math.max(avg("energy"), maxVol / 42)),
+      energy: visualActivity,
+      visualEnergy: visualActivity,
+      loudness,
+      loudnessNorm,
+      activity: Math.min(1, avg("activity") * 0.5 + visualActivity * 0.5),
       brightness: avg("brightness"),
+      lowMid: avg("lowMid"),
+      mid: avg("mid"),
       bassIntensity: avg("bassIntensity"),
       midPresence: avg("midPresence"),
       trebleIntensity: avg("trebleIntensity"),
-      rhythmDensity: Math.max(avg("rhythmDensity"), max("rhythmDensity") * 0.75),
-      dynamicContrast: Math.max(avg("dynamicContrast"), (maxVol - avgVol) / 34),
+      rhythmDensity,
+      rhythmDensityNorm,
+      dynamicContrast,
+      dynamicContrastNorm,
+      spectralFlux,
+      spectralFluxNorm,
+      onsetRate,
+      onsetRateNorm,
+      clarity: avg("clarity"),
+      bandRichness: avg("bandRichness"),
       spectralCentroid: avg("spectralCentroid")
     };
   }

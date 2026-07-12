@@ -19,6 +19,7 @@ const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 25000);
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
 const DATA_DIR = path.join(__dirname, ".data");
 const JOURNAL_DB_PATH = path.join(DATA_DIR, "daily_vibes.json");
+const GENERATED_IMAGE_DIR = path.join(DATA_DIR, "generated-images");
 const IMAGE_PROMPT_LOG_PATH = path.join(ROOT, "image-prompts-log.txt");
 const MAX_DAILY_FRAGMENTS = Number(process.env.MAX_DAILY_FRAGMENTS || 5);
 
@@ -211,11 +212,22 @@ function getWanxApiKey() {
   return process.env.WANX_API_KEY || process.env.DASHSCOPE_API_KEY || "";
 }
 
+function getGeminiImageApiKey() {
+  return process.env.GEMINI_IMAGE_API_KEY || process.env.GEMINI_API_KEY || "";
+}
+
 function createRequestId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
 function getImageProviderConfig() {
+  if (String(process.env.IMAGE_PROVIDER || "").toUpperCase() === "GEMINI" && getGeminiImageApiKey()) {
+    return {
+      provider: "gemini",
+      model: process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview"
+    };
+  }
+
   if (getWanxApiKey()) {
     return {
       provider: "wanx",
@@ -528,12 +540,24 @@ async function handleGenerateImage(req, res) {
   }
 
   const requestId = createRequestId("image");
+  const preferredImageProvider = String(process.env.IMAGE_PROVIDER || "").toUpperCase();
+  const geminiImageApiKey = getGeminiImageApiKey();
   const wanxApiKey = getWanxApiKey();
   const nanoApiKey = getNanoBananaApiKey();
   let imageUrl = null;
   let engine = "none";
 
-  if (wanxApiKey) {
+  if (preferredImageProvider === "GEMINI" && geminiImageApiKey) {
+    try {
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=gemini model=${process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview"} prompt_mode=${promptMode}`);
+      imageUrl = await generateWithGeminiImage(prompt);
+      engine = "gemini";
+    } catch (err) {
+      console.error("[GeminiImage] Live image generation failed, trying Wanx/NanoBanana:", err.message);
+    }
+  }
+
+  if (!imageUrl && wanxApiKey) {
     try {
       console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"} prompt_mode=${promptMode}`);
       imageUrl = await generateWithWanx(prompt);
@@ -550,7 +574,7 @@ async function handleGenerateImage(req, res) {
         }
       }
     }
-  } else if (nanoApiKey) {
+  } else if (!imageUrl && nanoApiKey) {
     try {
       console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"} prompt_mode=${promptMode}`);
       imageUrl = await generateWithNanoBanana(prompt);
@@ -830,24 +854,57 @@ function moodFromMetrics(metrics = {}) {
 //      v1 占位实现：系数为经验值，待用真实录音（猫叫/雨声/人群）标定后调整。
 //   2. normalizeEmotionalProfile —— 校验模型返回，缺字段/越界时用换算值兜底。
 // ---------------------------------------------------------------------------
-function deriveEmotionalFromMetrics(metrics = {}, stateCode = "IDLE") {
-  const energy = clamp(metrics.energy, 0, 1, 0);
+function deriveEmotionalFromMetrics(metrics = {}, stateCode = "IDLE", semantic = {}) {
+  const activity = clamp(metrics.activity ?? metrics.visualActivity ?? metrics.visualEnergy ?? metrics.energy, 0, 1, 0);
   const bass = clamp(metrics.bassIntensity, 0, 1, 0);
+  const lowMid = clamp(metrics.lowMid, 0, 1, metrics.midPresence || 0);
   const mid = clamp(metrics.midPresence, 0, 1, 0);
+  const midBand = clamp(metrics.mid, 0, 1, mid);
   const treble = clamp(metrics.trebleIntensity, 0, 1, 0);
   const rhythm = clamp(metrics.rhythmDensity, 0, 1, 0);
   const contrast = clamp(metrics.dynamicContrast, 0, 1, 0);
+  const spectralFlux = clamp(metrics.spectralFlux, 0, 1, 0);
+  const clarity = clamp(metrics.clarity, 0, 1, 0);
+  const bandRichness = clamp(metrics.bandRichness, 0, 1, 0);
+  const centroid = clamp(metrics.spectralCentroid, 0, 1, 0);
+  const semanticWarmth = clamp(semantic.warmth, 0, 1, 0.5);
+  const semanticSoftness = clamp(semantic.softness, 0, 1, 0.5);
+  const semanticIntimacy = clamp(semantic.intimacy, 0, 1, 0.5);
 
-  // 温度：中频（人声/乐音）偏暖，纯高频与空旷感偏冷
-  const warmth = clamp(0.35 + mid * 0.55 + bass * 0.2 - treble * 0.25, 0, 1, 0.4);
-  // 活力：能量与节奏共同决定
-  const energyDim = clamp(energy * 0.6 + rhythm * 0.4, 0, 1, 0.2);
-  // 质地：动态突变与高频锐度越强越"尖锐"
-  const softness = clamp(0.85 - contrast * 0.5 - treble * 0.35, 0, 1, 0.6);
-  // 亲密感：安静低能量→近场感强（缺少真实空间信息，为近似值）
-  const intimacy = clamp(0.75 - energy * 0.45 - rhythm * 0.25, 0, 1, 0.5);
-  // 密度：节奏密度 + 三个频段的占满程度
-  const density = clamp(rhythm * 0.5 + ((bass + mid + treble) / 3) * 0.5, 0, 1, 0.2);
+  const warmth = clamp(
+    0.35 * lowMid +
+    0.2 * midBand +
+    0.15 * bass -
+    0.2 * treble -
+    0.15 * centroid +
+    semanticWarmth * 0.3,
+    0, 1, 0.4
+  );
+  const energyDim = clamp(
+    activity * 0.45 +
+    rhythm * 0.35 +
+    contrast * 0.2,
+    0, 1, 0.2
+  );
+  const softness = clamp(
+    0.55 * (1 - treble) +
+    0.25 * (1 - contrast) +
+    0.2 * semanticSoftness,
+    0, 1, 0.6
+  );
+  const intimacy = clamp(
+    0.6 * semanticIntimacy +
+    0.25 * mid +
+    0.15 * clarity,
+    0, 1, 0.5
+  );
+  const density = clamp(
+    0.4 * rhythm +
+    0.25 * activity +
+    0.2 * spectralFlux +
+    0.15 * bandRichness,
+    0, 1, 0.2
+  );
 
   const dims = stateCode === "ALERT"
     ? { warmth: Math.min(warmth, 0.25), energy: Math.max(energyDim, 0.85), softness: Math.min(softness, 0.15), intimacy, density: Math.max(density, 0.6) }
@@ -982,29 +1039,42 @@ function normalizeSoundProfile(profile = {}, localMetrics = {}, stateCode = "IDL
   const pick = (key, metricKey = key) => clamp(src[key] ?? localMetrics[metricKey], 0, 1, 0);
   return {
     energy: pick("energy"),
+    loudness: pick("loudness"),
+    activity: pick("activity"),
+    visual_energy: pick("visual_energy", "visualEnergy"),
     brightness: pick("brightness"),
     bass_intensity: pick("bass_intensity", "bassIntensity"),
+    low_mid: pick("low_mid", "lowMid"),
+    mid: pick("mid"),
     mid_presence: pick("mid_presence", "midPresence"),
     treble_intensity: pick("treble_intensity", "trebleIntensity"),
     rhythm_density: pick("rhythm_density", "rhythmDensity"),
+    rhythm_density_norm: pick("rhythm_density_norm", "rhythmDensityNorm"),
     dynamic_contrast: pick("dynamic_contrast", "dynamicContrast"),
+    dynamic_contrast_norm: pick("dynamic_contrast_norm", "dynamicContrastNorm"),
+    spectral_flux: pick("spectral_flux", "spectralFlux"),
+    spectral_flux_norm: pick("spectral_flux_norm", "spectralFluxNorm"),
+    onset_rate: pick("onset_rate", "onsetRate"),
+    onset_rate_norm: pick("onset_rate_norm", "onsetRateNorm"),
+    clarity: pick("clarity"),
+    band_richness: pick("band_richness", "bandRichness"),
+    spectral_centroid: pick("spectral_centroid", "spectralCentroid"),
     mood: String(src.mood || (stateCode === "ALERT" ? "urgent" : moodFromMetrics(localMetrics))).substring(0, 32)
   };
 }
 
 function normalizeEmotionalProfile(profile, stateCode, localMetrics = {}) {
-  const fallback = deriveEmotionalFromMetrics(localMetrics, stateCode);
   const src = typeof profile === "object" && profile !== null ? profile : {};
-  const pick = (key) => clamp(src[key], 0, 1, fallback[key]);
+  const fallback = deriveEmotionalFromMetrics(localMetrics, stateCode, src);
   const keywords = Array.isArray(src.mood_keywords)
     ? src.mood_keywords.map((w) => String(w).substring(0, 24)).filter(Boolean).slice(0, 4)
     : [];
   return {
-    warmth: pick("warmth"),
-    energy: pick("energy"),
-    softness: pick("softness"),
-    intimacy: pick("intimacy"),
-    density: pick("density"),
+    warmth: fallback.warmth,
+    energy: fallback.energy,
+    softness: fallback.softness,
+    intimacy: fallback.intimacy,
+    density: fallback.density,
     mood_keywords: keywords
   };
 }
@@ -1300,12 +1370,19 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
   const visualShape = visual.shape || {};
 
   const soundEnergy = num(sound.energy, 0.35);
+  const loudness = num(sound.loudness, soundEnergy);
+  const activity = num(sound.activity, sound.visual_energy ?? soundEnergy);
+  const visualActivity = num(sound.visual_energy ?? sound.visualEnergy, activity);
   const brightness = num(sound.brightness, 0.35);
   const bassIntensity = num(sound.bass_intensity ?? sound.bassIntensity, 0.25);
   const midPresence = num(sound.mid_presence ?? sound.midPresence, 0.35);
   const trebleIntensity = num(sound.treble_intensity ?? sound.trebleIntensity, 0.35);
   const rhythmDensity = num(sound.rhythm_density ?? sound.rhythmDensity, 0.25);
+  const rhythmDensityNorm = num(sound.rhythm_density_norm ?? sound.rhythmDensityNorm, rhythmDensity);
   const dynamicContrast = num(sound.dynamic_contrast ?? sound.dynamicContrast, 0.25);
+  const spectralFlux = num(sound.spectral_flux ?? sound.spectralFlux, 0);
+  const spectralFluxNorm = num(sound.spectral_flux_norm ?? sound.spectralFluxNorm, spectralFlux);
+  const onsetRateNorm = num(sound.onset_rate_norm ?? sound.onsetRateNorm, 0);
   const warmth = num(emotion.warmth, 0.45);
   const emotionalEnergy = num(emotion.energy, soundEnergy);
   const softness = num(emotion.softness, 0.55);
@@ -1316,7 +1393,7 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
     ? emotion.mood_keywords.map((word) => String(word).trim()).filter(Boolean).slice(0, 4)
     : [];
 
-  const isFastEnergetic = soundEnergy > 0.62 && rhythmDensity > 0.5;
+  const isFastEnergetic = rhythmDensityNorm > 0.65 || onsetRateNorm > 0.65 || visualActivity > 0.65;
   const isFastHot = isFastEnergetic && warmth > 0.6;
   const isSharp = trebleIntensity > 0.7 && softness < 0.5;
   const isSoftIntimate = softness > 0.75 && intimacy > 0.7;
@@ -1458,12 +1535,19 @@ Avoid aggressive expansion or sharp edges.`);
   return {
     values: {
       soundEnergy,
+      loudness,
+      activity,
+      visualActivity,
       brightness,
       bassIntensity,
       midPresence,
       trebleIntensity,
       rhythmDensity,
+      rhythmDensityNorm,
       dynamicContrast,
+      spectralFlux,
+      spectralFluxNorm,
+      onsetRateNorm,
       warmth,
       emotionalEnergy,
       softness,
@@ -1528,12 +1612,19 @@ It should look like emotion becoming visible.
 Audio emotion parameters:
 
 Sound energy: ${values.soundEnergy.toFixed(3)}
+Loudness: ${values.loudness.toFixed(3)}
+Activity: ${values.activity.toFixed(3)}
+Visual activity: ${values.visualActivity.toFixed(3)}
 Brightness: ${values.brightness.toFixed(3)}
 Bass intensity: ${values.bassIntensity.toFixed(3)}
 Mid presence: ${values.midPresence.toFixed(3)}
 Treble intensity: ${values.trebleIntensity.toFixed(3)}
 Rhythm density: ${values.rhythmDensity.toFixed(3)}
+Rhythm density normalized: ${values.rhythmDensityNorm.toFixed(3)}
 Dynamic contrast: ${values.dynamicContrast.toFixed(3)}
+Spectral flux: ${values.spectralFlux.toFixed(3)}
+Spectral flux normalized: ${values.spectralFluxNorm.toFixed(3)}
+Onset rate normalized: ${values.onsetRateNorm.toFixed(3)}
 
 Emotional warmth: ${values.warmth.toFixed(3)}
 Emotional energy: ${values.emotionalEnergy.toFixed(3)}
@@ -1868,6 +1959,71 @@ async function generateWithNanoBanana(prompt) {
   return imageUrl;
 }
 
+function saveGeneratedImageFromBase64(base64Data, mimeType = "image/png") {
+  if (!fs.existsSync(GENERATED_IMAGE_DIR)) {
+    fs.mkdirSync(GENERATED_IMAGE_DIR, { recursive: true });
+  }
+  const ext = mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg" : "png";
+  const filename = `${createRequestId("gemini-image")}.${ext}`;
+  const filePath = path.join(GENERATED_IMAGE_DIR, filename);
+  fs.writeFileSync(filePath, Buffer.from(base64Data, "base64"));
+  return `/generated-images/${filename}`;
+}
+
+function extractGeminiImagePart(payload) {
+  const candidates = payload.candidates || [];
+  for (const candidate of candidates) {
+    const parts = candidate.content?.parts || [];
+    for (const part of parts) {
+      const inlineData = part.inline_data || part.inlineData;
+      if (inlineData?.data) {
+        return {
+          data: inlineData.data,
+          mimeType: inlineData.mime_type || inlineData.mimeType || "image/png"
+        };
+      }
+    }
+  }
+  return null;
+}
+
+async function generateWithGeminiImage(prompt) {
+  const apiKey = getGeminiImageApiKey();
+  if (!apiKey) {
+    throw new Error("GEMINI_IMAGE_API_KEY / GEMINI_API_KEY is not configured on the server");
+  }
+
+  const model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview";
+  const endpoint = `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+  const immersivePrompt = buildImmersiveImagePrompt(prompt);
+
+  const response = await fetchWithTimeout(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{
+        parts: [{ text: immersivePrompt }]
+      }],
+      generationConfig: {
+        responseModalities: ["TEXT", "IMAGE"]
+      }
+    })
+  }, 45000);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Gemini Image API error: ${errorText.substring(0, 500)}`);
+  }
+
+  const payload = await response.json();
+  const imagePart = extractGeminiImagePart(payload);
+  if (!imagePart) {
+    throw new Error("Gemini Image API response has no image data");
+  }
+
+  return saveGeneratedImageFromBase64(imagePart.data, imagePart.mimeType);
+}
+
 async function generateWithWanx(prompt) {
   const apiKey = getWanxApiKey();
   if (!apiKey) {
@@ -2166,6 +2322,27 @@ function serveStatic(req, res) {
   });
 }
 
+function serveGeneratedImage(req, res, filename) {
+  const safeName = path.basename(filename);
+  const filePath = path.join(GENERATED_IMAGE_DIR, safeName);
+  fs.readFile(filePath, (err, data) => {
+    if (err) {
+      res.writeHead(err.code === "ENOENT" ? 404 : 500, {
+        "Content-Type": "text/plain; charset=utf-8"
+      });
+      res.end(err.code === "ENOENT" ? "Not found" : "Server error");
+      return;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    res.writeHead(200, {
+      "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
+      "Cache-Control": "no-cache"
+    });
+    res.end(data);
+  });
+}
+
 const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
@@ -2181,6 +2358,12 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "GET" && parsedUrl.pathname === "/api/runtime-config") {
     handleRuntimeConfig(req, res);
+    return;
+  }
+
+  if (req.method === "GET" && parsedUrl.pathname.startsWith("/generated-images/")) {
+    const filename = path.basename(parsedUrl.pathname);
+    serveGeneratedImage(req, res, filename);
     return;
   }
 

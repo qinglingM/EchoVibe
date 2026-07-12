@@ -1,0 +1,342 @@
+EchoVibe Audio JSON Image Prompt Template
+Generated: 2026-07-12
+
+This document records the current live image generation prompt flow implemented in server.js.
+
+Flow
+----
+Audio JSON
+-> translate sound_profile + emotional_profile into visual instructions
+-> compose one fixed image prompt template
+-> append immersive full-bleed + style reference lock constraints
+-> send to image model
+
+Important note
+--------------
+The current configured image provider is Wanx text-to-image. It does not upload an actual reference image in this code path. The reference image is therefore represented as a strict style-lock instruction in the prompt. If the provider is later changed to one that supports image references, the same audio JSON prompt template should be reused and the reference image should be attached at the provider layer.
+
+Reference Style Lock
+--------------------
+Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form.
+
+Audio JSON Variable Mapping
+---------------------------
+Read these fields:
+
+sound_profile.energy
+sound_profile.brightness
+sound_profile.bass_intensity
+sound_profile.mid_presence
+sound_profile.treble_intensity
+sound_profile.rhythm_density
+sound_profile.dynamic_contrast
+
+emotional_profile.warmth
+emotional_profile.energy
+emotional_profile.softness
+emotional_profile.intimacy
+emotional_profile.density
+emotional_profile.mood_keywords
+
+visual_profile.shape_complexity is used when available.
+
+Hard Classifiers
+----------------
+isFastHot:
+sound_profile.energy > 0.7 &&
+sound_profile.rhythm_density > 0.65 &&
+emotional_profile.warmth > 0.6
+
+isSharp:
+sound_profile.treble_intensity > 0.7 &&
+emotional_profile.softness < 0.5
+
+isSoftIntimate:
+emotional_profile.softness > 0.75 &&
+emotional_profile.intimacy > 0.7
+
+isAiry:
+sound_profile.brightness > 0.65 &&
+sound_profile.bass_intensity < 0.35 &&
+emotional_profile.density < 0.5
+
+isQuietLowEnergy:
+sound_profile.energy < 0.28 &&
+sound_profile.rhythm_density < 0.25 &&
+sound_profile.dynamic_contrast < 0.28
+
+Instruction Mapping
+-------------------
+
+Color:
+- isFastHot or warmth > 0.7:
+  Use fiery warm colors: coral red, orange, amber, peach and glowing gold. Avoid blue-dominant cold colors.
+
+- warmth between 0.4 and 0.7:
+  Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.
+
+- warmth < 0.4:
+  Use cool colors: deep blue, cyan, silver white, cold violet and misty blue highlights.
+
+Motion:
+- isFastHot or high energy + high rhythm:
+  Fast-paced, rhythmic, outward-moving, visibly pulsing, with energetic directional flow.
+
+- isAiry:
+  Light, upward, floating, gently rising.
+
+- isQuietLowEnergy:
+  Very slow, calm, almost still, with a subtle breathing pulse.
+
+- otherwise:
+  Slow to moderate, breathing-like, flowing with a clear emotional pulse.
+
+Shape:
+- isFastHot:
+  Use expanding translucent ribbons, blooming folds, rhythmic arcs and dynamic outward growth. The silhouette should feel like energy bursting open.
+
+- isSoftIntimate:
+  Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.
+
+- isAiry:
+  Use thin upward arcs, airy translucent ribbons, leaf-like membranes and floating light trails.
+
+- isQuietLowEnergy:
+  Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.
+
+- high density or high shape complexity:
+  Use layered translucent structures, interwoven folds, complex flowing ribbons and a distinctive non-spherical silhouette.
+
+- otherwise:
+  Use a clear abstract non-spherical silhouette with flowing translucent membranes and gentle organic variation.
+
+Edge quality:
+- isSharp:
+  Use brighter edges, sharper luminous accents, thin filaments and high-frequency highlights.
+
+- softness > 0.68:
+  Use soft rounded edges, silky translucent membranes and diffused contours.
+
+- otherwise:
+  Use balanced luminous edges with some crisp highlights and some soft diffusion.
+
+Composition:
+- high intimacy or isSoftIntimate:
+  Compact, intimate, center-focused, gathered close to the emotional core.
+
+- low intimacy or isFastHot:
+  Open, expansive, outward-spreading, filling more of the surrounding space.
+
+- isAiry:
+  Open, breathable, upward-oriented, with more space around the form.
+
+- otherwise:
+  Centered but spacious, with a clear main form and controlled surrounding negative space.
+
+Particle behavior:
+- high density or isFastHot:
+  Use many luminous particles, rhythmic spark points and dense floating light fragments.
+
+- isSoftIntimate:
+  Use sparse delicate particles and minimal floating light dust.
+
+- isAiry:
+  Use small bright particles drifting upward.
+
+- isQuietLowEnergy:
+  Use very few particles, soft and distant.
+
+- otherwise:
+  Use a moderate amount of delicate floating particles that follow the shape rhythm.
+
+Mass distribution:
+- bass_intensity > 0.62:
+  Use a heavier lower body, thicker lower membranes and a grounded visual weight near the bottom.
+
+- bass_intensity < 0.28 or isAiry:
+  Use light upper extensions and minimal lower weight.
+
+- isSoftIntimate:
+  Use a small coherent center with soft surrounding folds.
+
+- otherwise:
+  Use a strong central core with controlled outward extensions.
+
+Main Prompt Template
+--------------------
+Create one abstract emotional form generated from an audio signal.
+
+Use the reference image only as the visual style reference.
+
+Keep the same visual family:
+translucent ethereal glow,
+soft luminous diffusion,
+layered transparent membranes,
+delicate floating particles,
+dark atmospheric background,
+organic abstract emotional form,
+premium and refined.
+
+The image must represent how the sound feels emotionally,
+not what the sound source looks like.
+
+Do not create:
+literal objects,
+animals,
+people,
+icons,
+text,
+UI,
+sphere,
+orb,
+bubble as the main subject,
+real-world scenery.
+
+The main subject must be one clear abstract emotional form.
+It must be non-spherical.
+It must have a unique silhouette.
+It should look like emotion becoming visible.
+
+Audio emotion parameters:
+
+Sound energy: {{sound_energy}}
+Brightness: {{brightness}}
+Bass intensity: {{bass_intensity}}
+Mid presence: {{mid_presence}}
+Treble intensity: {{treble_intensity}}
+Rhythm density: {{rhythm_density}}
+Dynamic contrast: {{dynamic_contrast}}
+
+Emotional warmth: {{warmth}}
+Emotional energy: {{emotional_energy}}
+Softness: {{softness}}
+Intimacy: {{intimacy}}
+Density: {{density}}
+Mood keywords: {{mood_keywords}}
+
+Visual translation:
+
+Color:
+{{color_instruction}}
+
+Motion:
+{{motion_instruction}}
+
+Shape:
+{{shape_instruction}}
+
+Edge quality:
+{{edge_instruction}}
+
+Composition:
+{{composition_instruction}}
+
+Particle behavior:
+{{particle_instruction}}
+
+Mass distribution:
+{{mass_instruction}}
+
+The final image must strongly match these audio-emotion parameters.
+If the sound is energetic, the form must feel energetic.
+If the sound is warm, the palette must be warm.
+If the sound is sharp, the edges must become sharper and more filament-like.
+If the sound is soft, the form must become rounded, translucent and silky.
+If the sound is dense, the particles and layers must increase.
+
+Generate a new unique variation while preserving the same style identity.
+
+Fast Hot Extra Constraint
+-------------------------
+This sound is fast-paced, warm, rhythmic and high-energy.
+
+The image must not look calm, cold, sleepy, still or meditative.
+
+Increase:
+warm color intensity,
+red-orange glow,
+outward expansion,
+rhythmic repeated arcs,
+dense particles,
+bright sparks,
+dynamic tension.
+
+Avoid:
+blue cold palette,
+slow floating ribbons,
+quiet minimal composition,
+soft sleepy atmosphere.
+
+Sharp Extra Constraint
+----------------------
+This sound is sharp, bright and piercing.
+
+The form must include:
+thin luminous filaments,
+sharper edge accents,
+higher contrast,
+brighter highlights,
+tighter energetic lines,
+visible tension.
+
+Avoid overly soft rounded sleepy shapes.
+
+Soft Intimate Extra Constraint
+------------------------------
+This sound feels soft, close and intimate.
+
+The form must be:
+center-focused,
+compact,
+warm,
+rounded,
+silky,
+slow,
+gentle.
+
+Use fewer particles and more soft translucent folds.
+Avoid aggressive expansion or sharp edges.
+
+Immersive Wrapper
+-----------------
+This is appended to the generated prompt before sending to the image provider:
+
+Style reference lock: match the provided reference image family conceptually: translucent glow, soft luminous diffusion, layered transparent membrane sheets, abstract growth, dark background, fine particles, premium refined emotional form.
+Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen.
+No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text.
+The abstract sound form must dissolve naturally into the background with no visible enclosing shape.
+
+Dry Run Example
+---------------
+POST /api/generate-image
+{
+  "dry_run": true,
+  "audio_json": {
+    "sound_profile": {
+      "energy": 0.86,
+      "brightness": 0.72,
+      "bass_intensity": 0.5,
+      "mid_presence": 0.62,
+      "treble_intensity": 0.73,
+      "rhythm_density": 0.82,
+      "dynamic_contrast": 0.7
+    },
+    "emotional_profile": {
+      "warmth": 0.78,
+      "energy": 0.88,
+      "softness": 0.42,
+      "intimacy": 0.35,
+      "density": 0.72,
+      "mood_keywords": ["excited", "hot", "rhythmic"]
+    },
+    "visual_profile": {
+      "shape_complexity": 0.76
+    }
+  }
+}
+
+Expected checks:
+prompt_mode = audio-json-template
+prompt contains: This sound is fast-paced
+prompt contains: Use fiery warm colors
+immersive_prompt contains: Style reference lock

@@ -434,6 +434,7 @@ class EchoVibeStateMachine {
 
     // 情绪坐标系渲染通道
     this.moodKeywordsEl = document.getElementById("moodKeywords");
+    this.emotionColorStrip = document.getElementById("emotionColorStrip");
     this.particleField = new ParticleField(document.getElementById("particleCanvas"));
     this.currentEmotion = null;
     this.currentMoodKeywords = [];
@@ -678,6 +679,9 @@ class EchoVibeStateMachine {
       this.homeGrowthRenderer
     );
     this.setFullScreenVisualMode(hasVisibleVisual);
+    if (this.homeGrowthRenderer && typeof this.homeGrowthRenderer.setAudioState === "function") {
+      this.homeGrowthRenderer.setAudioState(apiData);
+    }
 
     // 更新手动按钮的 active 状态（只是视觉反馈，按钮本身在 LIVE 模式下已禁用）
     document.querySelectorAll(".btn-state").forEach(btn => {
@@ -790,7 +794,10 @@ class EchoVibeStateMachine {
 
   async generateAndRevealHomeVisual(prompt, apiData) {
     this._homeVisualRequestInFlight = true;
-    const hasExistingVisual = Boolean(this._activeVisualPrompt && this.immersiveVisualImage?.classList.contains("is-visible"));
+    const hasExistingVisual = Boolean(
+      this._activeVisualPrompt &&
+      (this.immersiveVisualImage?.classList.contains("is-visible") || this.homeGrowthRenderer)
+    );
     const requestId = `image-${++this.imageRequestSeq}`;
     const runtimeConfig = window.echoVibeRuntimeConfig || {};
     console.info(`[EchoVibe Test][ImageModel][START] ${requestId}`, {
@@ -838,6 +845,9 @@ class EchoVibeStateMachine {
 
         // Dispose previous renderer if any
         if (this.homeGrowthRenderer) {
+          if (this.immersiveVisualImage?.getAttribute("src")) {
+            this.immersiveVisualImage.classList.add("is-visible");
+          }
           this.homeGrowthRenderer.dispose();
           this.homeGrowthRenderer = null;
           // Clear the previous transparent Three.js layer
@@ -848,6 +858,7 @@ class EchoVibeStateMachine {
         if (typeof GrowthRenderer !== "undefined") {
           this.homeGrowthRenderer = new GrowthRenderer(this.immersiveVisual);
           this.homeGrowthRenderer.setColors(apiData.visual_profile);
+          this.homeGrowthRenderer.setAudioState(apiData);
 
           try {
             await this.homeGrowthRenderer.loadImage(imageUrl);
@@ -872,6 +883,7 @@ class EchoVibeStateMachine {
             await growthPromise;
             if (this.immersiveVisualImage) {
               this.immersiveVisualImage.src = imageUrl;
+              this.immersiveVisualImage.classList.remove("is-visible");
             }
           } catch (growthErr) {
             console.warn("[HomeVisual] WebGL growth reveal failed, falling back to image fade:", growthErr);
@@ -884,11 +896,11 @@ class EchoVibeStateMachine {
             if (lensContentEl) {
               lensContentEl.style.opacity = hasCaption ? "0.96" : "0";
             }
+            if (this.immersiveVisualImage) {
+              this.immersiveVisualImage.classList.add("is-visible");
+            }
           }
 
-          if (this.immersiveVisualImage) {
-            this.immersiveVisualImage.classList.add("is-visible");
-          }
           if (!this.appContainer.classList.contains("full-screen-visual")) {
             this.setFullScreenVisualMode(true);
           }
@@ -897,14 +909,6 @@ class EchoVibeStateMachine {
             const captionVisible = !lensContentEl.classList.contains("visual-caption-hidden");
             lensContentEl.style.opacity = captionVisible ? "0.96" : "0";
           }
-
-          const rendererToDispose = this.homeGrowthRenderer;
-          window.setTimeout(() => {
-            if (rendererToDispose && this.homeGrowthRenderer === rendererToDispose) {
-              rendererToDispose.dispose();
-              this.homeGrowthRenderer = null;
-            }
-          }, 900);
         } else if (this.immersiveVisualImage) {
           this._activeVisualPrompt = prompt;
           const hasCaption = this.renderSoundCaption(apiData);
@@ -951,7 +955,9 @@ class EchoVibeStateMachine {
   renderSoundCaption(apiData) {
     const caption = getVisualCaptionData(apiData);
     const lensContentEl = document.querySelector(".lens-content");
-    const hasCaption = Boolean(caption.title || caption.description || caption.keywords.length);
+    const palette = getVisualPalette(apiData.visual_profile || {});
+    const hasPalette = Array.isArray(palette) && palette.length > 0;
+    const hasCaption = Boolean(caption.title || caption.description || caption.keywords.length || hasPalette);
 
     if (!hasCaption) {
       this.hideSoundCaption();
@@ -959,9 +965,10 @@ class EchoVibeStateMachine {
     }
 
     if (lensContentEl) lensContentEl.classList.remove("visual-caption-hidden");
-    this.soundSentiment.innerText = caption.title ? formatVisualCardTitle(caption.title) : "";
-    this.soundDescription.innerText = caption.description || "";
+    this.soundSentiment.innerText = caption.title ? formatVisualCardTitle(caption.title) : "Sound Color";
+    this.soundDescription.innerText = caption.description || "Audio emotion translated into color and form.";
     this.renderMoodChips(caption.keywords);
+    this.renderEmotionColorStrip(palette);
     return true;
   }
 
@@ -974,6 +981,7 @@ class EchoVibeStateMachine {
     this.soundSentiment.innerText = "";
     this.soundDescription.innerText = "";
     this.renderMoodChips([]);
+    this.renderEmotionColorStrip([]);
   }
 
   setFullScreenVisualMode(enabled) {
@@ -995,6 +1003,10 @@ class EchoVibeStateMachine {
     if (!enabled && this.immersiveVisualImage) {
       this.immersiveVisualImage.classList.remove("is-visible");
       this.immersiveVisualImage.removeAttribute("src");
+    }
+    if (!enabled && this.homeGrowthRenderer) {
+      this.homeGrowthRenderer.dispose();
+      this.homeGrowthRenderer = null;
     }
   }
 
@@ -1075,11 +1087,11 @@ class EchoVibeStateMachine {
       this.renderMoodChips([]);
     }
 
-    // density/energy/softness/intimacy → 粒子场（低电量/断电模拟时停用）
+    // 首页默认雷达不展示粒子层，避免顶部出现难以理解的漂浮光点。
     this.particleField.configure(
       profile,
       this.semanticPalette,
-      this.isLowBattery || this.isOffline || this.appContainer.classList.contains("full-screen-visual")
+      true
     );
   }
 
@@ -1097,6 +1109,23 @@ class EchoVibeStateMachine {
       chip.style.animationDelay = `${i * 0.12}s`;
       chip.textContent = word;
       this.moodKeywordsEl.appendChild(chip);
+    });
+  }
+
+  renderEmotionColorStrip(palette = []) {
+    if (!this.emotionColorStrip) return;
+    const colors = (Array.isArray(palette) ? palette : [])
+      .map((color) => String(color || "").trim())
+      .filter((color) => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(color))
+      .slice(0, 5);
+
+    this.emotionColorStrip.innerHTML = "";
+    colors.forEach((color, index) => {
+      const swatch = document.createElement("span");
+      swatch.className = "emotion-color-swatch";
+      swatch.style.backgroundColor = color;
+      swatch.style.animationDelay = `${index * 0.08}s`;
+      this.emotionColorStrip.appendChild(swatch);
     });
   }
 
@@ -1280,8 +1309,9 @@ class EchoVibeStateMachine {
     const levelText = Math.round(this.liveLevel).toString().padStart(2, "0");
     if (this.monMicStatus && this.micStatusLabel !== "未启动") {
       const energy = Math.round((metrics.energy || 0) * 100).toString().padStart(2, "0");
-      const bright = Math.round((metrics.brightness || 0) * 100).toString().padStart(2, "0");
-      this.monMicStatus.innerText = `${this.micStatusLabel} · 音量 ${levelText} · 能量 ${energy} · 明度 ${bright}`;
+      const activity = Math.round((metrics.activity || 0) * 100).toString().padStart(2, "0");
+      const flux = Math.round((metrics.spectralFluxNorm || metrics.spectralFlux || 0) * 100).toString().padStart(2, "0");
+      this.monMicStatus.innerText = `${this.micStatusLabel} · 音量 ${levelText} · 能量 ${energy} · 活跃 ${activity} · Flux ${flux}`;
     }
 
     this._applyLiveAudioVisual(metrics);
@@ -1292,7 +1322,7 @@ class EchoVibeStateMachine {
 
     const metrics = typeof metricsOrLevel === "number" ? { level: metricsOrLevel } : (metricsOrLevel || {});
     const level = metrics.level || 0;
-    const energy = Math.max(clamp01(metrics.energy), Math.min(1, level / 26));
+    const energy = Math.max(clamp01(metrics.visualEnergy), clamp01(metrics.energy), Math.min(1, level / 26));
     const brightness = clamp01(metrics.brightness);
     const bass = clamp01(metrics.bassIntensity);
     const treble = clamp01(metrics.trebleIntensity);
