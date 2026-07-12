@@ -36,6 +36,6 @@ After changing `.env`, restart the Node server.
 Frontend throttling is controlled in `config.js`:
 
 ```js
-SEMANTIC_MIN_INTERVAL_MS: 12000,
-SEMANTIC_SIGNIFICANT_DELTA: 0.34
+SEMANTIC_MIN_INTERVAL_MS: 2500,
+SEMANTIC_SIGNIFICANT_DELTA: 0.10
 ```

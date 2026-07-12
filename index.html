@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=20260710-0023">
+  <link rel="stylesheet" href="style.css?v=20260712-no-first-black-console">
   <!-- Three.js + GSAP for plant growth animation -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js" defer></script>
@@ -46,7 +46,7 @@
 
     <!-- API 异常/网络异常本地降级提示条 -->
     <div class="quota-warning" id="quotaWarning">
-      <span id="apiWarningText">⚠️ Gemini API 请求失败。已自动激活本地 Gemma 实时声学模拟。</span>
+      <span id="apiWarningText">⚠️ 声音模型请求失败。已启用本地声学兜底。</span>
     </div>
 
     <!-- 2. 雷达工作区 (Radar Area) -->
@@ -83,11 +83,17 @@
           <!-- 玻璃内部文字层 (Inner Text Layer) -->
           <div class="lens-content">
             <div class="sound-state-tag" id="soundStateTag">IDLE</div>
-            <h1 class="main-sentiment" id="soundSentiment">CALM ROOM</h1>
+            <h1 class="main-sentiment" id="soundSentiment">LISTENING</h1>
             <p class="sub-description" id="soundDescription">Normal ambient white noise detected.</p>
 
             <!-- 情绪天气关键词 (Mood Keywords) -->
             <div class="mood-keywords" id="moodKeywords"></div>
+
+            <button class="visual-favorite-btn" id="visualFavoriteBtn" type="button" aria-label="收藏当前声音视觉">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8z"></path>
+              </svg>
+            </button>
 
             <!-- 极简实时频率条 (Micro Waveform Animation) -->
             <div class="micro-waveform" id="microWaveform">
@@ -386,11 +392,11 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-analytics-compat.js"></script>
 
   <!-- EchoVibe 模块 (按依赖顺序) -->
-  <script src="config.js?v=20260709-2310"></script>
+  <script src="config.js?v=20260712-sensitive-model-emotion"></script>
   <script src="mic.js?v=20260709-2310"></script>
-  <script src="gemini.js?v=20260710-0016"></script>
-  <script src="storage.js?v=20260710-0016"></script>
-  <script src="growthRenderer.js?v=20260710-0023"></script>
-  <script src="app.js?v=20260710-0023"></script>
+  <script src="gemini.js?v=20260712-provider-error-copy"></script>
+  <script src="storage.js?v=20260712-visual-card"></script>
+  <script src="growthRenderer.js?v=20260712-sensitive-model-emotion"></script>
+  <script src="app.js?v=20260712-model-caption-fallback"></script>
 </body>
 </html>

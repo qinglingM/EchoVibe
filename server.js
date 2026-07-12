@@ -56,7 +56,7 @@ Score how the sound FEELS, not what it literally is. Each value 0.0-1.0:
 - softness: 1.0 = soft & rounded (purr, whisper, gentle voice) / 0.0 = sharp & gritty (metal scrape, siren, mechanical friction).
 - intimacy: 1.0 = close and personal, right beside the listener (pet nearby, soft laugh at your side) / 0.0 = belongs to the whole open space (park ambience, crowd, flock of birds).
 - density: 1.0 = dense & crowded (market, festival, busy spring park) / 0.0 = sparse (a single bird call, one meow, one drip).
-- mood_keywords: 2-4 short English feeling words, e.g. ["tender", "close", "soft"] or ["playful", "lively", "crowded joy"].
+- mood_keywords: 2-4 short English feeling words detected from THIS audio only, e.g. ["tender", "close", "soft"] or ["playful", "lively", "crowded joy"]. Do not reuse generic fixed labels.
 
 Haptic mapping must follow the emotion, not only the state:
 - soft & intimate (purr, whisper): "P_TAP", amplitude 30-80, interval_ms 900-1500 — a single soft tap that slowly fades.
@@ -67,12 +67,13 @@ Haptic mapping must follow the emotion, not only the state:
 journal_card — a poetic memory card for the synesthesia journal:
 - title: short evocative name for this sound memory, e.g. "Soft Little Calling".
 - description: 1-2 sentences about how the sound FELT, e.g. "A small warm sound, close and gentle, like a tiny life brushing against you."
+- The title and description must match this exact audio result, not a reusable placeholder such as Calm Room or Living Sound Color.
 - Set both to null when state_code is IDLE and nothing is worth remembering.
 
 Prompt generation:
 - generation.visual_prompt must be a final English prompt composed from the JSON, not the raw JSON.
 - Use this fixed style lock: abstract emotional visualization of sound, not literal source; soft warm glow aesthetic; highly translucent layered forms; liquid glass diffusion; soft luminous atmosphere; delicate glowing particles; elegant abstract organic shapes; dark atmospheric background; premium minimal emotional design.
-- Avoid literal objects, animals, people, icons, symbols, text, UI elements, sphere, and orb shapes.
+- Avoid literal objects, animals, people, icons, symbols, text, UI elements, sphere, orb shapes, ellipse boundaries, circular rings, frames, borders, rounded rectangles, cards, panels, and container outlines.
 
 Output schema:
 {
@@ -207,6 +208,31 @@ function getNanoBananaApiKey() {
 
 function getWanxApiKey() {
   return process.env.WANX_API_KEY || process.env.DASHSCOPE_API_KEY || "";
+}
+
+function createRequestId(prefix) {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function getImageProviderConfig() {
+  if (getWanxApiKey()) {
+    return {
+      provider: "wanx",
+      model: process.env.WANX_MODEL || "wanx2.1-t2i-plus"
+    };
+  }
+
+  if (getNanoBananaApiKey()) {
+    return {
+      provider: "nanobanana",
+      model: process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"
+    };
+  }
+
+  return {
+    provider: "local-placeholder",
+    model: "none"
+  };
 }
 
 function sendJson(res, status, payload) {
@@ -367,11 +393,15 @@ function handleGetJournal(req, res, parsedUrl) {
 }
 
 function handleRuntimeConfig(req, res) {
+  const imageProvider = getImageProviderConfig();
   sendJson(res, 200, {
     ai_provider: AI_PROVIDER,
     qwen_model: QWEN_MODEL,
     gemini_model: GEMINI_MODEL,
-    semantic_min_interval_ms: Number(process.env.SEMANTIC_MIN_INTERVAL_MS || 12000)
+    image_provider: imageProvider.provider,
+    image_model: imageProvider.model,
+    semantic_min_interval_ms: Number(process.env.SEMANTIC_MIN_INTERVAL_MS || 2500),
+    semantic_significant_delta: Number(process.env.SEMANTIC_SIGNIFICANT_DELTA || 0.10)
   });
 }
 
@@ -440,6 +470,7 @@ async function handleGenerateImage(req, res) {
     return;
   }
 
+  const requestId = createRequestId("image");
   const wanxApiKey = getWanxApiKey();
   const nanoApiKey = getNanoBananaApiKey();
   let imageUrl = null;
@@ -447,13 +478,14 @@ async function handleGenerateImage(req, res) {
 
   if (wanxApiKey) {
     try {
-      console.log(`[API] Generating live image via Wanx for prompt: "${prompt}"`);
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"}`);
       imageUrl = await generateWithWanx(prompt);
       engine = "wanx";
     } catch (err) {
       console.error("[Wanx] Live image generation failed, trying NanoBanana:", err.message);
       if (nanoApiKey) {
         try {
+          console.log(`[EchoVibe API][ImageModel][FALLBACK] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
           imageUrl = await generateWithNanoBanana(prompt);
           engine = "nanobanana";
         } catch (nbErr) {
@@ -463,7 +495,7 @@ async function handleGenerateImage(req, res) {
     }
   } else if (nanoApiKey) {
     try {
-      console.log(`[API] Generating live image via NanoBanana for prompt: "${prompt}"`);
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
       imageUrl = await generateWithNanoBanana(prompt);
       engine = "nanobanana";
     } catch (err) {
@@ -472,8 +504,10 @@ async function handleGenerateImage(req, res) {
   }
 
   if (imageUrl) {
-    sendJson(res, 200, { success: true, image_url: imageUrl, engine });
+    console.log(`[EchoVibe API][ImageModel][END] ${requestId} engine=${engine}`);
+    sendJson(res, 200, { success: true, image_url: imageUrl, engine, request_id: requestId });
   } else {
+    console.error(`[EchoVibe API][ImageModel][ERROR] ${requestId} no image generated`);
     sendError(res, 500, "Failed to generate image from prompt", "SERVER_ERROR");
   }
 }
@@ -498,13 +532,14 @@ async function handleGenerateJournal(req, res) {
   const wanxApiKey = getWanxApiKey();
   const nanoApiKey = getNanoBananaApiKey();
   let media;
+  const requestId = createRequestId("journal-image");
 
   const targetFragment = fragments.find((item) => item.vibe_prompt && item.vibe_prompt !== "null") || fragments[0];
   const prompt = targetFragment.vibe_prompt || "Create a single abstract emotional form generated from sound emotion.";
 
   if (wanxApiKey) {
     try {
-      console.log("[Journal] Generating image using Wanx API...");
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} trigger=journal engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"}`);
       const imageUrl = await generateWithWanx(prompt);
       const baseMedia = buildGeneratedMedia(fragments, dateKey);
       media = {
@@ -516,6 +551,7 @@ async function handleGenerateJournal(req, res) {
       console.error("[Wanx] Image generation failed, trying NanoBanana:", err.message);
       if (nanoApiKey) {
         try {
+          console.log(`[EchoVibe API][ImageModel][FALLBACK] ${requestId} trigger=journal engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
           const imageUrl = await generateWithNanoBanana(prompt);
           const baseMedia = buildGeneratedMedia(fragments, dateKey);
           media = {
@@ -543,7 +579,7 @@ async function handleGenerateJournal(req, res) {
     }
   } else if (nanoApiKey) {
     try {
-      console.log("[Journal] Generating image using NanoBanana API...");
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} trigger=journal engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"}`);
       const imageUrl = await generateWithNanoBanana(prompt);
       const baseMedia = buildGeneratedMedia(fragments, dateKey);
       media = {
@@ -561,6 +597,7 @@ async function handleGenerateJournal(req, res) {
       };
     }
   } else {
+    console.log(`[EchoVibe API][ImageModel][SKIP] ${requestId} trigger=journal engine=local-placeholder`);
     media = buildGeneratedMedia(fragments, dateKey);
   }
 
@@ -570,8 +607,10 @@ async function handleGenerateJournal(req, res) {
       : item
   ));
   writeJournalDb(db);
+  console.log(`[EchoVibe API][ImageModel][END] ${requestId} trigger=journal engine=${media.engine}`);
   sendJson(res, 200, {
     date_key: dateKey,
+    request_id: requestId,
     media,
     fragments: db.fragments.filter((item) => item.date_key === dateKey).sort((a, b) => b.timestamp - a.timestamp)
   });
@@ -876,7 +915,7 @@ function normalizeEmotionalProfile(profile, stateCode, localMetrics = {}) {
     softness: pick("softness"),
     intimacy: pick("intimacy"),
     density: pick("density"),
-    mood_keywords: keywords.length ? keywords : fallback.mood_keywords
+    mood_keywords: keywords
   };
 }
 
@@ -1254,16 +1293,16 @@ function buildLocalAnalysis(localMetrics = {}, reason = "local feature engine") 
     };
     haptic = { pattern_id: "P_SOS", amplitude: 255, interval_ms: 60 };
     vibePrompt = `A high energy sound event with sharp dynamic contrast. [${reason}]`;
-  } else if (maxVol >= 4.5 || avgVol >= 2.4 || burstVol >= 2.8 || vividness >= 0.18) {
+  } else if (maxVol >= 2.4 || avgVol >= 1.1 || burstVol >= 1.25 || vividness >= 0.075) {
     state = "AMBIENT";
     visual = {
       primary_hex: palette[0],
       secondary_hex: palette[1],
       palette,
-      blur_radius_px: Math.round(64 - Math.min(1, vividness) * 28),
-      animation_speed_multiplier: 0.75 + Math.min(1, vividness) * 2.6,
-      pulse_intensity: Math.min(1, 0.18 + vividness * 0.82),
-      shape_complexity: Math.min(1, 0.25 + brightness * 0.35 + rhythmDensity * 0.4)
+      blur_radius_px: Math.round(68 - Math.min(1, vividness) * 38),
+      animation_speed_multiplier: 1.05 + Math.min(1, vividness) * 3.4,
+      pulse_intensity: Math.min(1, 0.34 + vividness * 1.05),
+      shape_complexity: Math.min(1, 0.38 + brightness * 0.46 + rhythmDensity * 0.5)
     };
     haptic = {
       pattern_id: rhythmDensity > 0.45 ? "P_HEARTBEAT" : "P_WAVE",
@@ -1298,12 +1337,10 @@ function buildLocalAnalysis(localMetrics = {}, reason = "local feature engine") 
       mood: state === "ALERT" ? "urgent" : moodFromMetrics(localMetrics)
     },
     emotional_profile: localEmotion,
-    journal_card: state === "IDLE" ? null : {
-      title: state === "ALERT" ? "Sharp Warning Pulse" : "Living Sound Color",
-      description: state === "ALERT"
-        ? "A sudden sharp presence pushes through the room with urgent heat."
-        : "A responsive sound memory slowly grows into translucent color and motion."
-    },
+    journal_card: state === "ALERT" ? {
+      title: "Sharp Warning Pulse",
+      description: "A sudden sharp presence pushes through the room with urgent heat."
+    } : null,
     journal_metadata: {
       should_record: state !== "IDLE",
       vibe_prompt: vibePrompt
@@ -1384,6 +1421,15 @@ function summarizeGoogleError(errorText) {
   }
 }
 
+function buildImmersiveImagePrompt(prompt) {
+  return [
+    String(prompt || "").trim(),
+    "Full-bleed immersive vertical image, edge-to-edge composition, fills the entire screen.",
+    "No ellipse boundary, no circular ring, no frame, no border, no rounded rectangle, no card, no panel, no UI chrome, no container outline, no text.",
+    "The abstract sound form must dissolve naturally into the background with no visible enclosing shape."
+  ].filter(Boolean).join(" ");
+}
+
 async function fetchWithTimeout(url, options, timeoutMs) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -1411,6 +1457,7 @@ async function generateWithNanoBanana(prompt) {
 
   const endpoint = process.env.NANOBANANA_ENDPOINT || "https://api.nanobananaapi.ai/api/v1/image/gen";
   const model = process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image";
+  const immersivePrompt = buildImmersiveImagePrompt(prompt);
 
   const response = await fetchWithTimeout(endpoint, {
     method: "POST",
@@ -1420,7 +1467,7 @@ async function generateWithNanoBanana(prompt) {
     },
     body: JSON.stringify({
       model: model,
-      prompt: prompt,
+      prompt: immersivePrompt,
       aspectRatio: "9:16",
       resolution: "2K"
     })
@@ -1448,6 +1495,7 @@ async function generateWithWanx(prompt) {
 
   const endpoint = process.env.WANX_ENDPOINT || "https://dashscope.aliyuncs.com/api/v1/services/aigc/text2image/image-synthesis";
   const model = process.env.WANX_MODEL || "wanx2.1-t2i-plus";
+  const immersivePrompt = buildImmersiveImagePrompt(prompt);
 
   // 1. 提交异步生图任务
   const response = await fetchWithTimeout(endpoint, {
@@ -1460,10 +1508,10 @@ async function generateWithWanx(prompt) {
     body: JSON.stringify({
       model: model,
       input: {
-        prompt: prompt
+        prompt: immersivePrompt
       },
       parameters: {
-        size: "1024*1024", // 万象支持 1024*1024, 720*1280 (9:16) 等
+        size: "720*1280",
         n: 1
       }
     })
@@ -1653,8 +1701,17 @@ async function handleAnalyzeAudio(req, res) {
     return;
   }
 
+  const requestId = createRequestId("sound");
+  const soundModel = AI_PROVIDER === "QWEN" ? QWEN_MODEL : (AI_PROVIDER === "GEMINI" ? GEMINI_MODEL : "local");
+  console.log(`[EchoVibe API][SoundModel][START] ${requestId} provider=${AI_PROVIDER} model=${soundModel} mime=${mimeType} audioBase64Length=${audio.length}`);
+
   if (AI_PROVIDER === "LOCAL") {
-    sendJson(res, 200, buildLocalAnalysis(localMetrics, "server local provider"));
+    console.log(`[EchoVibe API][SoundModel][END] ${requestId} provider=LOCAL model=local`);
+    sendJson(res, 200, {
+      ...buildLocalAnalysis(localMetrics, "server local provider"),
+      _provider: "LOCAL",
+      _request_id: requestId
+    });
     return;
   }
 
@@ -1662,14 +1719,17 @@ async function handleAnalyzeAudio(req, res) {
     const parsed = AI_PROVIDER === "QWEN"
       ? await analyzeWithQwen(audio, mimeType, localMetrics)
       : await analyzeWithGemini(audio, mimeType, localMetrics);
-    sendJson(res, 200, { ...parsed, _provider: AI_PROVIDER });
+    console.log(`[EchoVibe API][SoundModel][END] ${requestId} provider=${AI_PROVIDER} state=${parsed.state_code}`);
+    sendJson(res, 200, { ...parsed, _provider: AI_PROVIDER, _request_id: requestId });
   } catch (err) {
+    console.error(`[EchoVibe API][SoundModel][FALLBACK] ${requestId} provider=${AI_PROVIDER} reason=${err.message}`);
     const local = buildLocalAnalysis(localMetrics, `${AI_PROVIDER} unavailable: ${err.message}`);
     sendJson(res, 200, {
       ...local,
       _fallback: true,
       _fallback_status: AI_PROVIDER,
-      _fallback_reason: err.message
+      _fallback_reason: err.message,
+      _request_id: requestId
     });
   }
 }

@@ -351,6 +351,9 @@ body, html {
 
 /* AI 图片生成后，雷达切换为全屏沉浸视觉；IDLE 时保留原有中心雷达。 */
 .app-container.full-screen-visual .radar-workspace {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
   align-items: stretch;
   justify-content: stretch;
 }
@@ -371,7 +374,7 @@ body, html {
   inset: 0;
   width: 100%;
   height: 100%;
-  z-index: 4;
+  z-index: 9;
   filter: none;
   pointer-events: none;
 }
@@ -392,6 +395,11 @@ body, html {
   animation: visualImageArrival 1.2s ease both;
 }
 
+.app-container.full-screen-visual .glass-lens-wrapper.visual-growing .glass-lens {
+  animation: visualImageArrival 1.2s ease both !important;
+  border-radius: 0 !important;
+}
+
 .app-container.full-screen-visual .glass-lens::before {
   display: none;
 }
@@ -405,28 +413,103 @@ body, html {
 
 .app-container.full-screen-visual .lens-content {
   position: absolute;
-  top: 104px;
-  left: 32px;
+  left: clamp(22px, 5vw, 64px);
+  right: clamp(22px, 5vw, 64px);
+  bottom: 128px;
   align-items: flex-start;
   text-align: left;
-  max-width: min(420px, 42vw);
-  text-shadow: 0 3px 24px rgba(0, 0, 0, 0.78);
+  width: min(720px, calc(100vw - 44px));
+  max-width: calc(100vw - 44px);
+  min-height: 176px;
+  margin: 0 auto;
+  padding: 30px 132px 28px 34px;
+  border-radius: 34px;
+  border: 1px solid rgba(205, 250, 255, 0.28);
+  background:
+    radial-gradient(circle at 88% 26%, color-mix(in srgb, var(--blob-c2) 34%, transparent), transparent 23%),
+    linear-gradient(135deg, rgba(220, 255, 255, 0.17), rgba(11, 27, 34, 0.64) 42%, rgba(5, 13, 21, 0.74));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -18px 48px rgba(0, 0, 0, 0.24),
+    0 24px 70px rgba(0, 0, 0, 0.46),
+    0 0 42px color-mix(in srgb, var(--blob-c1) 18%, transparent);
+  backdrop-filter: blur(26px) saturate(150%);
+  -webkit-backdrop-filter: blur(26px) saturate(150%);
+  text-shadow: 0 3px 18px rgba(0, 0, 0, 0.58);
+  pointer-events: auto;
+  z-index: 12;
+  opacity: 0.96;
+}
+
+.app-container.full-screen-visual .lens-content.visual-caption-hidden {
+  display: none;
 }
 
 .app-container.full-screen-visual .sound-state-tag {
-  margin-bottom: 12px;
-  background: rgba(4, 8, 18, 0.38);
-  border-color: rgba(255, 255, 255, 0.16);
+  display: none;
 }
 
 .app-container.full-screen-visual .main-sentiment {
-  font-size: clamp(30px, 4vw, 58px);
-  letter-spacing: 0.01em;
+  max-width: 100%;
+  margin-bottom: 14px;
+  font-size: clamp(34px, 6.2vw, 50px);
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 1.08;
 }
 
 .app-container.full-screen-visual .sub-description {
-  max-width: 380px;
-  margin-bottom: 18px;
+  max-width: 420px;
+  margin-bottom: 24px;
+  color: rgba(234, 249, 252, 0.68);
+  font-size: clamp(18px, 3.6vw, 24px);
+  line-height: 1.42;
+}
+
+.app-container.full-screen-visual .mood-keywords {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 14px;
+  margin-top: 0;
+  min-height: 44px;
+}
+
+.app-container.full-screen-visual .mood-chip {
+  min-width: 126px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border-color: rgba(209, 251, 255, 0.28);
+  background:
+    radial-gradient(circle at 24% 25%, color-mix(in srgb, var(--blob-c1) 28%, transparent), transparent 52%),
+    rgba(255, 255, 255, 0.08);
+  color: rgba(245, 252, 255, 0.9);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -10px 26px rgba(0, 0, 0, 0.16);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: capitalize;
+}
+
+.app-container.full-screen-visual .mood-chip::before {
+  content: "";
+  width: 26px;
+  height: 15px;
+  flex: 0 0 auto;
+  background:
+    radial-gradient(ellipse at 25% 48%, transparent 37%, #80f5ff 39% 45%, transparent 47%),
+    radial-gradient(ellipse at 74% 52%, transparent 37%, #80f5ff 39% 45%, transparent 47%);
+  filter: drop-shadow(0 0 6px rgba(128, 245, 255, 0.65));
+}
+
+.app-container.full-screen-visual .micro-waveform {
+  display: none;
 }
 
 .app-container.full-screen-visual .alert-warning-card {
@@ -445,13 +528,15 @@ body, html {
 .app-container.full-screen-visual .immersive-visual {
   opacity: 1;
   visibility: visible;
+  z-index: 1;
 }
 
-/* 测试控制台不参与沉浸式主视觉，避免把画面切成左半屏。 */
-.app-container.full-screen-visual .control-panel {
-  transform: translateX(100%);
-  opacity: 0;
-  pointer-events: none;
+.app-container.full-screen-visual .status-bar,
+.app-container.full-screen-visual .bottom-nav,
+.app-container.full-screen-visual .quota-warning,
+.app-container.full-screen-visual .alert-warning-card,
+.app-container.full-screen-visual .permission-overlay {
+  display: none !important;
 }
 
 @keyframes visualImageArrival {
@@ -707,6 +792,49 @@ body, html {
 @keyframes danceBar {
   0% { transform: scaleY(0.3); }
   100% { transform: scaleY(1); }
+}
+
+.visual-favorite-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.app-container.full-screen-visual .visual-favorite-btn {
+  display: inline-flex;
+  top: 34px;
+  right: 38px;
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  border: 1px solid rgba(213, 255, 255, 0.52);
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 34%),
+    radial-gradient(circle, color-mix(in srgb, var(--blob-c1) 58%, #8cf8ff) 0%, rgba(88, 229, 232, 0.56) 44%, rgba(12, 46, 56, 0.72) 100%);
+  box-shadow:
+    0 0 24px color-mix(in srgb, var(--blob-c1) 54%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48),
+    inset 0 -14px 30px rgba(0, 0, 0, 0.22);
+  pointer-events: auto;
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+
+.app-container.full-screen-visual .visual-favorite-btn:hover {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 34px color-mix(in srgb, var(--blob-c1) 66%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -14px 30px rgba(0, 0, 0, 0.22);
+}
+
+.app-container.full-screen-visual .visual-favorite-btn:active {
+  transform: scale(0.97);
 }
 
 /* 7. Emergency Alert Pop-Up Card */
@@ -1363,6 +1491,12 @@ body, html {
   object-fit: cover;
   z-index: 0;
   pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.8s ease;
+}
+
+.journal-modal-image.growth-pending {
+  opacity: 0;
 }
 
 /* Three.js growth animation canvas */
@@ -1713,14 +1847,78 @@ body, html {
 
 @media(max-width: 720px) {
   .app-container.full-screen-visual .lens-content {
-    top: 88px;
+    top: auto;
     left: 20px;
     right: 20px;
+    bottom: 124px;
+    width: auto;
     max-width: none;
+    min-height: 164px;
+    padding: 26px 104px 24px 28px;
+    border-radius: 30px;
   }
 
   .app-container.full-screen-visual .main-sentiment {
-    font-size: 32px;
+    font-size: 34px;
+    max-width: 100%;
+  }
+
+  .app-container.full-screen-visual .sub-description {
+    font-size: 18px;
+    max-width: 100%;
+    margin-bottom: 22px;
+  }
+
+  .app-container.full-screen-visual .mood-keywords {
+    gap: 10px;
+  }
+
+  .app-container.full-screen-visual .mood-chip {
+    min-width: 0;
+    height: 42px;
+    padding: 0 15px;
+    font-size: 15.5px;
+  }
+
+  .app-container.full-screen-visual .visual-favorite-btn {
+    top: 34px;
+    right: 28px;
+    width: 68px;
+    height: 68px;
+  }
+}
+
+@media(max-width: 430px) {
+  .app-container.full-screen-visual .lens-content {
+    left: 16px;
+    right: 16px;
+    bottom: 112px;
+    padding: 24px 92px 22px 24px;
+  }
+
+  .app-container.full-screen-visual .main-sentiment {
+    font-size: 31px;
+  }
+
+  .app-container.full-screen-visual .sub-description {
+    font-size: 16.5px;
+  }
+
+  .app-container.full-screen-visual .mood-chip {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+
+  .app-container.full-screen-visual .mood-chip::before {
+    width: 22px;
+  }
+
+  .app-container.full-screen-visual .visual-favorite-btn {
+    top: 30px;
+    right: 24px;
+    width: 60px;
+    height: 60px;
   }
 }
 
@@ -1853,6 +2051,37 @@ body, html {
   );
   mix-blend-mode: screen;
   transition: opacity 1.5s ease;
+}
+
+.app-container.full-screen-visual .particle-canvas {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+.app-container.full-screen-visual .radar-workspace::after {
+  opacity: 0 !important;
+}
+
+.app-container.full-screen-visual .immersive-visual {
+  display: block !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+.app-container.full-screen-visual .status-bar,
+.app-container.full-screen-visual .bottom-nav,
+.app-container.full-screen-visual .quota-warning {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+
+body.immersive-visual-active .control-panel {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
 }
 
 /* 情绪天气关键词 */

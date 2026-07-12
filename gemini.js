@@ -11,10 +11,11 @@ class GeminiEngine {
     this.proxyEndpoint = ECHOV_CONFIG.GEMINI_PROXY_ENDPOINT || "/api/analyze-audio";
     this.timeoutMs = ECHOV_CONFIG.API_TIMEOUT_MS;
     this.lastLatencyMs = 0;
+    this.requestSeq = 0;
 
     // 完整的通感解析 System Prompt
     this.systemPrompt = `# Role & Context
-你现在是一个运行在「EchoVibe」App 云端的核心"通感解析引擎"。你的任务是接收用户环境中 3 秒一段的实时音频录音，深度解析其物理属性、情绪与跨文化背景，并严格按照预设的深色模式「流体玻璃 (Liquid Glass)」美学规范，输出控制前端 UI 和底层硬件马达的结构化 JSON 数据。
+你现在是一个运行在「EchoVibe」App 云端的核心"通感解析引擎"。你的任务是接收用户环境中约 2 秒一段的实时音频录音，深度解析其物理属性、情绪与跨文化背景，并严格按照预设的深色模式「流体玻璃 (Liquid Glass)」美学规范，输出控制前端 UI 和底层硬件马达的结构化 JSON 数据。
 
 # Visual & Aesthetic Constraints
 - 基础背景：全局深色模式 (Dark Mode)，极简无边框设计。
@@ -31,6 +32,7 @@ class GeminiEngine {
 4. 只有在明确听到具有情绪价值或可感知变化的声音（音乐、自然声景、人群活动、清晰人声、讲话、拍手、持续物体声等）时，才返回 AMBIENT。
 5. 只有在明确听到危险信号（警笛、尖叫、爆炸、地震警报等）时，才返回 ALERT。amplitude 必须为 255，interval_ms 必须小于 200。
 6. vibe_prompt 必须是纯英文，用于生成视觉艺术图像，要有画面感和情绪感。IDLE 状态下 vibe_prompt 应为 "null"。
+7. emotional_profile.mood_keywords、journal.title、journal.description 必须来自当前这段音频的真实检测结果，不要复用 Calm Room、Living Sound Color、calm、soft 这类固定占位词。
 
 # Output Schema
 {
@@ -126,7 +128,7 @@ class GeminiEngine {
   "generation": {
     "style_lock": "soft_warm_glow",
     "variation_mode": "controlled_random",
-    "avoid": ["sphere", "orb", "literal_object", "animal_shape", "text", "icon"],
+    "avoid": ["sphere", "orb", "ellipse_boundary", "circular_ring", "frame", "border", "rounded_rectangle", "card", "panel", "container_outline", "literal_object", "animal_shape", "text", "icon"],
     "visual_prompt": "<final prompt generated from the JSON>"
   }
 }`;
@@ -143,6 +145,21 @@ class GeminiEngine {
     const cleanMime = mimeType.split(";")[0];
 
     const startTime = performance.now();
+    const requestId = `sound-${++this.requestSeq}`;
+    const runtimeConfig = window.echoVibeRuntimeConfig || {};
+    const configuredProvider = runtimeConfig.ai_provider || "server-selected";
+    const configuredModel = configuredProvider === "QWEN"
+      ? runtimeConfig.qwen_model
+      : (configuredProvider === "GEMINI" ? runtimeConfig.gemini_model : "server-selected");
+
+    console.info(`[EchoVibe Test][SoundModel][START] ${requestId}`, {
+      provider: configuredProvider,
+      model: configuredModel,
+      endpoint: this.proxyEndpoint,
+      mimeType: cleanMime,
+      audioBase64Length: base64Audio.length,
+      localMetrics
+    });
 
     try {
       // 前端只请求自己的代理服务；Gemini API key 保留在服务端
@@ -172,12 +189,24 @@ class GeminiEngine {
       // 校验必要字段
       this._validateResponse(parsed);
 
-      console.log(`[Gemini] 解析完成 (${this.lastLatencyMs}ms):`, parsed.state_code);
+      console.info(`[EchoVibe Test][SoundModel][END] ${requestId}`, {
+        provider: parsed._provider || parsed._fallback_status || runtimeConfig.ai_provider || "LOCAL",
+        fallback: Boolean(parsed._fallback),
+        state: parsed.state_code,
+        soundLabel: parsed.sound_identity?.sound_label,
+        latencyMs: this.lastLatencyMs,
+        serverRequestId: parsed._request_id || null
+      });
+      console.log(`[SoundModel] 解析完成 (${this.lastLatencyMs}ms):`, parsed.state_code);
       return parsed;
 
     } catch (err) {
       this.lastLatencyMs = Math.round(performance.now() - startTime);
-      console.error(`[Gemini] API 调用失败 (${this.lastLatencyMs}ms):`, err.message);
+      console.error(`[EchoVibe Test][SoundModel][ERROR] ${requestId}`, {
+        message: err.message,
+        latencyMs: this.lastLatencyMs
+      });
+      console.error(`[SoundModel] API 调用失败 (${this.lastLatencyMs}ms):`, err.message);
 
       // 超时、网络错误或 API 限制 → 返回本地基于音量调度的降级响应（模拟本地 Gemma 行为）
       return this._fallbackResponse(err.message, localMetrics, err.status || null, err.reason || "");
@@ -300,7 +329,9 @@ class GeminiEngine {
     // 触发全局警告条显示
     window.geminiQuotaExceeded = true;
     if (typeof window.onGeminiQuotaExceeded === "function") {
+      const runtimeConfig = window.echoVibeRuntimeConfig || {};
       window.onGeminiQuotaExceeded(true, {
+        provider: runtimeConfig.ai_provider || "声音模型",
         status,
         reason: summary || reason
       });
@@ -368,16 +399,16 @@ class GeminiEngine {
         interval_ms: 60
       };
       vibePrompt = `A shattered dark crystal violently pulsating with sharp crimson and neon red light. [Local Gemma classifier: High volume peak ${maxVol.toFixed(1)}, average ${avgVol.toFixed(1)} detected]`;
-    } else if (maxVol >= 4.5 || avgVol >= 2.4 || burstVol >= 2.8 || vividness >= 0.18) {
+    } else if (maxVol >= 3.2 || avgVol >= 1.6 || burstVol >= 1.8 || vividness >= 0.11) {
       state = "AMBIENT";
       visual = {
         primary_hex: palette[0],
         secondary_hex: palette[1],
         palette,
-        blur_radius_px: Math.round(64 - Math.min(1, vividness) * 28),
-        animation_speed_multiplier: 0.75 + Math.min(1, vividness) * 2.6,
-        pulse_intensity: Math.min(1, 0.18 + vividness * 0.82),
-        shape_complexity: Math.min(1, 0.25 + brightness * 0.35 + rhythmDensity * 0.4)
+        blur_radius_px: Math.round(66 - Math.min(1, vividness) * 34),
+        animation_speed_multiplier: 0.9 + Math.min(1, vividness) * 3.1,
+        pulse_intensity: Math.min(1, 0.26 + vividness * 0.92),
+        shape_complexity: Math.min(1, 0.32 + brightness * 0.42 + rhythmDensity * 0.46)
       };
       haptic = {
         pattern_id: "P_WAVE",
@@ -470,8 +501,8 @@ class GeminiEngine {
     };
     response.journal = {
       should_record: state !== "IDLE",
-      title: state === "IDLE" ? null : state === "ALERT" ? "Sharp Warning Pulse" : "Living Sound Color",
-      description: state === "IDLE" ? null : "A responsive sound memory slowly grows into translucent color and motion."
+      title: state === "ALERT" ? "Sharp Warning Pulse" : null,
+      description: state === "ALERT" ? "A sudden sharp presence pushes through the room with urgent heat." : null
     };
     response.journal_card = response.journal.title ? {
       title: response.journal.title,

@@ -186,6 +186,15 @@ class VibeStorage {
   }
 
   async generateDailyMedia(dateKey = this._getTodayKey()) {
+    const runtimeConfig = window.echoVibeRuntimeConfig || {};
+    console.info("[EchoVibe Test][ImageModel][START] journal-generate", {
+      trigger: "daily-journal",
+      provider: runtimeConfig.image_provider || "server-selected",
+      model: runtimeConfig.image_model || "server-selected",
+      endpoint: "/api/journal/generate",
+      dateKey
+    });
+
     const response = await fetch("/api/journal/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -197,7 +206,13 @@ class VibeStorage {
       throw new Error(payload.error?.message || `Generate API ${response.status}`);
     }
 
-    return response.json();
+    const payload = await response.json();
+    console.info("[EchoVibe Test][ImageModel][END] journal-generate", {
+      engine: payload.media?.engine || "unknown",
+      imageUrl: payload.media?.image_url || null,
+      dateKey
+    });
+    return payload;
   }
 
   async _saveVibeFragmentToServer(geminiData, location) {
