@@ -13,15 +13,17 @@ const ROOT = __dirname;
 const AI_PROVIDER = String(process.env.AI_PROVIDER || "LOCAL").toUpperCase();
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const GEMINI_ENDPOINT = process.env.GEMINI_ENDPOINT || "https://generativelanguage.googleapis.com/v1beta/models";
-const QWEN_MODEL = process.env.QWEN_MODEL || "qwen-audio-turbo-latest";
+const QWEN_MODEL = process.env.QWEN_MODEL || "qwen3.5-omni-plus-2026-03-15";
 const QWEN_ENDPOINT = process.env.QWEN_ENDPOINT || "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
-const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 25000);
+const QWEN_IMAGE_ENDPOINT = process.env.QWEN_IMAGE_ENDPOINT || "https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation";
+const API_TIMEOUT_MS = Number(process.env.API_TIMEOUT_MS || 75000);
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 8 * 1024 * 1024);
 const DATA_DIR = path.join(__dirname, ".data");
 const JOURNAL_DB_PATH = path.join(DATA_DIR, "daily_vibes.json");
 const GENERATED_IMAGE_DIR = path.join(DATA_DIR, "generated-images");
 const IMAGE_PROMPT_LOG_PATH = path.join(ROOT, "image-prompts-log.txt");
 const MAX_DAILY_FRAGMENTS = Number(process.env.MAX_DAILY_FRAGMENTS || 5);
+let activeImageProvider = normalizeImageProvider(process.env.IMAGE_PROVIDER || "GEMINI");
 
 const SYSTEM_PROMPT = `You are EchoVibe's synesthesia audio analysis engine.
 Analyze a short real-world audio clip and return only one JSON object.
@@ -58,7 +60,8 @@ Score how the sound FEELS, not what it literally is. Each value 0.0-1.0:
 - softness: 1.0 = soft & rounded (purr, whisper, gentle voice) / 0.0 = sharp & gritty (metal scrape, siren, mechanical friction).
 - intimacy: 1.0 = close and personal, right beside the listener (pet nearby, soft laugh at your side) / 0.0 = belongs to the whole open space (park ambience, crowd, flock of birds).
 - density: 1.0 = dense & crowded (market, festival, busy spring park) / 0.0 = sparse (a single bird call, one meow, one drip).
-- mood_keywords: 2-4 short English feeling words detected from THIS audio only, e.g. ["tender", "close", "soft"] or ["playful", "lively", "crowded joy"]. Do not reuse generic fixed labels.
+- mood_keywords: 2-4 short machine-readable axis labels for the emotional coordinates, such as ["cool", "calm", "soft", "sparse"].
+- display_mood_words: 2-3 short UI display words that are poetic, sensory, and specific to THIS audio. Do not choose from examples or a fixed list. Do not use generic axis words such as calm, soft, cool, warm, sparse, dense, ambient, energetic, lively, sharp, loud, close, crowded, urgent. Prefer words that describe texture, motion, distance, pressure, and atmosphere.
 
 Haptic mapping must follow the emotion, not only the state:
 - soft & intimate (purr, whisper): "P_TAP", amplitude 30-80, interval_ms 900-1500 — a single soft tap that slowly fades.
@@ -160,7 +163,8 @@ Output schema:
     "softness": 0.6,
     "intimacy": 0.4,
     "density": 0.15,
-    "mood_keywords": ["calm", "still"]
+    "mood_keywords": ["calm", "soft", "sparse"],
+    "display_mood_words": ["<sensory-ui-word>", "<sensory-ui-word>"]
   },
   "journal_card": {
     "title": null,
@@ -204,6 +208,10 @@ function getQwenApiKey() {
   return process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY || "";
 }
 
+function getQwenImageApiKey() {
+  return process.env.QWEN_IMAGE_API_KEY || process.env.DASHSCOPE_API_KEY || process.env.QWEN_API_KEY || "";
+}
+
 function getNanoBananaApiKey() {
   return process.env.NANOBANANA_API_KEY || "";
 }
@@ -220,26 +228,74 @@ function createRequestId(prefix) {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
+function normalizeImageProvider(provider) {
+  const value = String(provider || "").trim().toUpperCase();
+  if (value === "QWEN" || value === "QWEN_IMAGE" || value === "QWEN-IMAGE") return "QWEN";
+  if (value === "GEMINI" || value === "GOOGLE") return "GEMINI";
+  if (value === "WANX" || value === "TONGYI_WANXIANG") return "WANX";
+  if (value === "NANOBANANA" || value === "NANO_BANANA") return "NANOBANANA";
+  if (value === "AUTO") return "AUTO";
+  return "GEMINI";
+}
+
+function getQwenImageModel() {
+  return process.env.QWEN_IMAGE_MODEL || "qwen-image-2.0-pro";
+}
+
 function getImageProviderConfig() {
-  if (String(process.env.IMAGE_PROVIDER || "").toUpperCase() === "GEMINI" && getGeminiImageApiKey()) {
+  if (activeImageProvider === "QWEN" && getQwenImageApiKey()) {
+    return {
+      provider: "qwen",
+      model: getQwenImageModel()
+    };
+  }
+
+  if (activeImageProvider === "GEMINI" && getGeminiImageApiKey()) {
     return {
       provider: "gemini",
       model: process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview"
     };
   }
 
-  if (getWanxApiKey()) {
+  if (activeImageProvider === "WANX" && getWanxApiKey()) {
     return {
       provider: "wanx",
       model: process.env.WANX_MODEL || "wanx2.1-t2i-plus"
     };
   }
 
-  if (getNanoBananaApiKey()) {
+  if (activeImageProvider === "NANOBANANA" && getNanoBananaApiKey()) {
     return {
       provider: "nanobanana",
       model: process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"
     };
+  }
+
+  if (activeImageProvider === "AUTO") {
+    if (getQwenImageApiKey()) {
+      return {
+        provider: "qwen",
+        model: getQwenImageModel()
+      };
+    }
+    if (getGeminiImageApiKey()) {
+      return {
+        provider: "gemini",
+        model: process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview"
+      };
+    }
+    if (getWanxApiKey()) {
+      return {
+        provider: "wanx",
+        model: process.env.WANX_MODEL || "wanx2.1-t2i-plus"
+      };
+    }
+    if (getNanoBananaApiKey()) {
+      return {
+        provider: "nanobanana",
+        model: process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"
+      };
+    }
   }
 
   return {
@@ -450,8 +506,37 @@ function handleRuntimeConfig(req, res) {
     gemini_model: GEMINI_MODEL,
     image_provider: imageProvider.provider,
     image_model: imageProvider.model,
-    semantic_min_interval_ms: Number(process.env.SEMANTIC_MIN_INTERVAL_MS || 2500),
+    image_provider_mode: activeImageProvider.toLowerCase(),
+    semantic_min_interval_ms: Number(process.env.SEMANTIC_MIN_INTERVAL_MS || 8000),
     semantic_significant_delta: Number(process.env.SEMANTIC_SIGNIFICANT_DELTA || 0.10)
+  });
+}
+
+async function handleSetImageProvider(req, res) {
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (err) {
+    sendError(res, 400, err.message, "BAD_REQUEST");
+    return;
+  }
+
+  const requestedProvider = String(body.provider || "").trim().toUpperCase();
+  const supportedInputs = new Set(["QWEN", "QWEN_IMAGE", "QWEN-IMAGE", "GEMINI", "GOOGLE", "WANX", "TONGYI_WANXIANG", "NANOBANANA", "NANO_BANANA", "AUTO"]);
+  if (!supportedInputs.has(requestedProvider)) {
+    sendError(res, 400, "Unsupported image provider", "BAD_REQUEST");
+    return;
+  }
+
+  const nextProvider = normalizeImageProvider(requestedProvider);
+  activeImageProvider = nextProvider;
+  const imageProvider = getImageProviderConfig();
+  console.log(`[EchoVibe API][ImageProvider] active=${activeImageProvider} engine=${imageProvider.provider} model=${imageProvider.model}`);
+  sendJson(res, 200, {
+    success: true,
+    image_provider_mode: activeImageProvider.toLowerCase(),
+    image_provider: imageProvider.provider,
+    image_model: imageProvider.model
   });
 }
 
@@ -540,47 +625,54 @@ async function handleGenerateImage(req, res) {
   }
 
   const requestId = createRequestId("image");
-  const preferredImageProvider = String(process.env.IMAGE_PROVIDER || "").toUpperCase();
-  const geminiImageApiKey = getGeminiImageApiKey();
-  const wanxApiKey = getWanxApiKey();
-  const nanoApiKey = getNanoBananaApiKey();
+  const preferredImageProvider = activeImageProvider;
   let imageUrl = null;
   let engine = "none";
+  let model = "none";
 
-  if (preferredImageProvider === "GEMINI" && geminiImageApiKey) {
-    try {
-      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=gemini model=${process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview"} prompt_mode=${promptMode}`);
+  const tryImageProvider = async (provider) => {
+    if (provider === "QWEN") {
+      model = getQwenImageModel();
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=qwen model=${model} prompt_mode=${promptMode}`);
+      imageUrl = await generateWithQwenImage(prompt);
+      engine = "qwen";
+      return true;
+    }
+    if (provider === "GEMINI") {
+      model = process.env.GEMINI_IMAGE_MODEL || "gemini-2.5-flash-image-preview";
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=gemini model=${model} prompt_mode=${promptMode}`);
       imageUrl = await generateWithGeminiImage(prompt);
       engine = "gemini";
-    } catch (err) {
-      console.error("[GeminiImage] Live image generation failed, trying Wanx/NanoBanana:", err.message);
+      return true;
     }
-  }
-
-  if (!imageUrl && wanxApiKey) {
-    try {
-      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${process.env.WANX_MODEL || "wanx2.1-t2i-plus"} prompt_mode=${promptMode}`);
+    if (provider === "WANX") {
+      model = process.env.WANX_MODEL || "wanx2.1-t2i-plus";
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=wanx model=${model} prompt_mode=${promptMode}`);
       imageUrl = await generateWithWanx(prompt);
       engine = "wanx";
-    } catch (err) {
-      console.error("[Wanx] Live image generation failed, trying NanoBanana:", err.message);
-      if (nanoApiKey) {
-        try {
-          console.log(`[EchoVibe API][ImageModel][FALLBACK] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"} prompt_mode=${promptMode}`);
-          imageUrl = await generateWithNanoBanana(prompt);
-          engine = "nanobanana";
-        } catch (nbErr) {
-          console.error("[NanoBanana] Fallback live image generation failed:", nbErr.message);
-        }
-      }
+      return true;
     }
-  } else if (!imageUrl && nanoApiKey) {
-    try {
-      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image"} prompt_mode=${promptMode}`);
+    if (provider === "NANOBANANA") {
+      model = process.env.NANOBANANA_MODEL || "google/nano-banana-pro/text-to-image";
+      console.log(`[EchoVibe API][ImageModel][START] ${requestId} engine=nanobanana model=${model} prompt_mode=${promptMode}`);
       imageUrl = await generateWithNanoBanana(prompt);
       engine = "nanobanana";
+      return true;
+    }
+    return false;
+  };
+
+  const providers = preferredImageProvider === "AUTO"
+    ? ["QWEN", "GEMINI", "WANX", "NANOBANANA"]
+    : [preferredImageProvider];
+
+  for (const provider of providers) {
+    try {
+      await tryImageProvider(provider);
+      if (imageUrl) break;
     } catch (err) {
-      console.error("[NanoBanana] Live image generation failed:", err.message);
+      console.error(`[${provider}Image] Live image generation failed:`, err.message);
+      if (preferredImageProvider !== "AUTO") break;
     }
   }
 
@@ -603,6 +695,7 @@ async function handleGenerateImage(req, res) {
       success: true,
       image_url: imageUrl,
       engine,
+      model,
       request_id: requestId,
       prompt_mode: promptMode,
       prompt_preview: prompt.replace(/\s+/g, " ").trim().slice(0, 260)
@@ -929,6 +1022,31 @@ function moodKeywordsFromDims(dims, stateCode) {
   return picked.length ? picked : ["ambient"];
 }
 
+const GENERIC_MOOD_WORDS = new Set([
+  "null", "idle", "ambient", "calm", "soft", "cool", "warm", "sparse", "dense",
+  "energetic", "lively", "sharp", "loud", "close", "crowded", "urgent",
+  "quiet", "slow", "fast", "neutral", "fluid"
+]);
+
+function cleanMoodWordList(words = [], { allowGeneric = false, max = 3 } = {}) {
+  const seen = new Set();
+  const result = [];
+  for (const raw of Array.isArray(words) ? words : []) {
+    const word = String(raw || "")
+      .replace(/[^\p{L}\p{N}\s-]/gu, "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (!word || word.length > 24) continue;
+    const key = word.toLowerCase();
+    if (!allowGeneric && GENERIC_MOOD_WORDS.has(key)) continue;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(word);
+    if (result.length >= max) break;
+  }
+  return result;
+}
+
 function attentionForState(stateCode, emotional = {}) {
   if (stateCode === "ALERT") return "CRITICAL";
   const energy = clamp(emotional.energy, 0, 1, 0);
@@ -1069,13 +1187,15 @@ function normalizeEmotionalProfile(profile, stateCode, localMetrics = {}) {
   const keywords = Array.isArray(src.mood_keywords)
     ? src.mood_keywords.map((w) => String(w).substring(0, 24)).filter(Boolean).slice(0, 4)
     : [];
+  const displayWords = cleanMoodWordList(src.display_mood_words, { max: 3 });
   return {
     warmth: fallback.warmth,
     energy: fallback.energy,
     softness: fallback.softness,
     intimacy: fallback.intimacy,
     density: fallback.density,
-    mood_keywords: keywords
+    mood_keywords: keywords,
+    display_mood_words: displayWords
   };
 }
 
@@ -1392,19 +1512,73 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
   const moodKeywords = Array.isArray(emotion.mood_keywords)
     ? emotion.mood_keywords.map((word) => String(word).trim()).filter(Boolean).slice(0, 4)
     : [];
+  const displayMoodWords = Array.isArray(emotion.display_mood_words)
+    ? emotion.display_mood_words.map((word) => String(word).trim()).filter(Boolean).slice(0, 3)
+    : [];
 
-  const isFastEnergetic = rhythmDensityNorm > 0.65 || onsetRateNorm > 0.65 || visualActivity > 0.65;
+  const acousticRhythmScore = Math.max(
+    rhythmDensity,
+    rhythmDensity * 0.58 + rhythmDensityNorm * 0.22 + dynamicContrast * 0.2,
+    spectralFlux * 0.72 + spectralFluxNorm * 0.18 + dynamicContrast * 0.1,
+    onsetRateNorm > 0.62 && (rhythmDensity > 0.22 || spectralFlux > 0.12 || dynamicContrast > 0.2)
+      ? onsetRateNorm * 0.72 + rhythmDensity * 0.28
+      : 0
+  );
+  const semanticTempoText = [
+    ...moodKeywords,
+    ...displayMoodWords,
+    sound.mood,
+    sound.description,
+    audioJson.vibe_prompt
+  ].filter(Boolean).join(" ").toLowerCase();
+  const fastTempoMatches = semanticTempoText.match(/\b(pulse|pulsing|beat|beats|rhythm|rhythmic|groove|dance|club|drum|drums|percussive|surge|rush|charge|drive|driving|throb|throbbing|thrum|neon|digital|electric|spark|burst|ascent|upbeat|kinetic)\b/g) || [];
+  const slowTempoMatches = semanticTempoText.match(/\b(hush|whisper|drift|drifting|velvet|lull|float|floating|haze|decay|still|sleepy|gentle|slow|breath|breathing|ambient|sparse)\b/g) || [];
+  const hasFastSemanticCue = fastTempoMatches.length > 0;
+  const hasSlowSemanticCue = slowTempoMatches.length > 0;
+  const semanticFastConfidence = clamp(fastTempoMatches.length / 3, 0, 1, 0);
+  const semanticTempoScore = hasFastSemanticCue
+    ? clamp(
+        0.32
+          + semanticFastConfidence * 0.16
+          + (emotionalEnergy >= 0.48 ? 0.06 : 0)
+          + (soundEnergy >= 0.62 ? 0.05 : 0)
+          + (density >= 0.34 ? 0.04 : 0)
+          - (hasSlowSemanticCue && emotionalEnergy < 0.52 ? 0.08 : 0),
+        0,
+        0.62,
+        0
+      )
+    : 0;
+  const rhythmInfluence = Math.max(acousticRhythmScore, semanticTempoScore);
+  const isSemanticFast = hasFastSemanticCue && (
+    semanticTempoScore >= 0.45 ||
+    (semanticTempoScore >= 0.38 && emotionalEnergy >= 0.52) ||
+    acousticRhythmScore >= 0.38
+  );
+  const isSlowRhythm = rhythmInfluence < 0.22 && rhythmDensity < 0.2 && dynamicContrast < 0.26 && !isSemanticFast;
+  const isModerateRhythm = !isSlowRhythm && rhythmInfluence < 0.45;
+  const isHighRhythm = rhythmInfluence >= 0.45 || rhythmDensity > 0.42 || acousticRhythmScore >= 0.45 || isSemanticFast || (onsetRateNorm > 0.7 && rhythmDensity > 0.24);
+  const isFastEnergetic = isHighRhythm && (visualActivity > 0.42 || emotionalEnergy > 0.5 || soundEnergy > 0.55);
   const isFastHot = isFastEnergetic && warmth > 0.6;
   const isSharp = trebleIntensity > 0.7 && softness < 0.5;
   const isSoftIntimate = softness > 0.75 && intimacy > 0.7;
   const isAiry = brightness > 0.65 && bassIntensity < 0.35 && density < 0.5;
-  const isQuietLowEnergy = soundEnergy < 0.28 && rhythmDensity < 0.25 && dynamicContrast < 0.28;
+  const isQuietLowEnergy = soundEnergy < 0.28 && isSlowRhythm;
+  const isSlowSmooth = isSlowRhythm && (softness > 0.58 || density < 0.28);
 
   let colorInstruction;
   if (isFastHot || warmth > 0.7) {
-    colorInstruction = "Use fiery warm colors: coral red, orange, amber, peach and glowing gold. Avoid blue-dominant cold colors.";
+    colorInstruction = isFastHot
+      ? "Use fiery warm colors: coral red, orange, amber, peach and glowing gold. Avoid blue-dominant cold colors."
+      : "Use soft low-saturation warm colors: muted amber, peach, rose-gold and cream highlights. Avoid hot pink, magenta, neon coral and aggressive red.";
   } else if (isFastEnergetic) {
     colorInstruction = "Use vivid high-saturation energetic colors with strong warm accents: magenta, electric coral, amber, hot pink, violet and bright cyan highlights. Avoid muted, sleepy or restrained palettes.";
+  } else if (isModerateRhythm) {
+    colorInstruction = "Use balanced boundary-tempo colors: keep a cool cyan or blue base, but add visible warm amber, coral, rose-gold or violet accents. Do not make the whole image cold blue, and do not push it into full hot-pink party saturation.";
+  } else if (isSlowSmooth && warmth < 0.42) {
+    colorInstruction = "Use cool low-saturation slow-rhythm colors: deep blue, cyan, silver white, cold violet and misty blue highlights. Avoid hot pink, magenta, coral red, orange dominance and party-like saturation.";
+  } else if (isSlowSmooth) {
+    colorInstruction = "Use restrained low-saturation slow-rhythm colors: pale cyan, soft blue, muted lavender, gentle amber and silver highlights. Avoid hot pink, magenta, neon coral and high-energy saturation.";
   } else if (warmth >= 0.4) {
     colorInstruction = "Use balanced warm-cool colors: creamy gold, soft amber, pale cyan, aqua green and light blue accents.";
   } else {
@@ -1416,8 +1590,10 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
     motionInstruction = "Fast-paced, rhythmic, outward-moving, visibly pulsing, with energetic directional flow.";
   } else if (isAiry) {
     motionInstruction = "Light, upward, floating, gently rising.";
-  } else if (isQuietLowEnergy) {
-    motionInstruction = "Very slow, calm, almost still, with a subtle breathing pulse.";
+  } else if (isQuietLowEnergy || isSlowSmooth) {
+    motionInstruction = "Slow-rhythm, smooth and unhurried, with a long breathing pulse. It may be loud, but it must not look fast or percussive.";
+  } else if (isModerateRhythm) {
+    motionInstruction = "Boundary tempo: moderately pulsing in broad waves, with visible rhythm and directional lift, but no explosive burst.";
   } else {
     motionInstruction = "Slow to moderate, breathing-like, flowing with a clear emotional pulse.";
   }
@@ -1429,8 +1605,10 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
     shapeInstruction = "Use folded translucent membranes, cocoon-like soft layers and small center-focused flowing veils.";
   } else if (isAiry) {
     shapeInstruction = "Use thin upward arcs, airy translucent ribbons, leaf-like membranes and floating light trails.";
-  } else if (isQuietLowEnergy) {
-    shapeInstruction = "Use slow drifting veils, relaxed flowing curves and low-tension translucent layers.";
+  } else if (isQuietLowEnergy || isSlowSmooth) {
+    shapeInstruction = "Use long slow drifting veils, broad relaxed curves and low-tension translucent layers. Avoid repeated rhythmic arcs, burst shapes, spikes and explosive outward growth.";
+  } else if (isModerateRhythm) {
+    shapeInstruction = "Use broad wave-like folds, gentle repeated curves, medium expansion and a clearer directional silhouette. The rhythm should be visible as smooth spacing, not sharp pulses.";
   } else if (shapeComplexity > 0.62 || density > 0.62) {
     shapeInstruction = "Use layered translucent structures, interwoven folds, complex flowing ribbons and a distinctive non-spherical silhouette.";
   } else {
@@ -1464,8 +1642,10 @@ function buildInstructionSetFromAudioJson(audioJson = {}) {
     particleInstruction = "Use sparse delicate particles and minimal floating light dust.";
   } else if (isAiry) {
     particleInstruction = "Use small bright particles drifting upward.";
-  } else if (isQuietLowEnergy) {
-    particleInstruction = "Use very few particles, soft and distant.";
+  } else if (isQuietLowEnergy || isSlowSmooth) {
+    particleInstruction = "Use very few particles, soft and distant, with no spark bursts or rhythmic glitter clusters.";
+  } else if (isModerateRhythm) {
+    particleInstruction = "Use a medium amount of particles with a subtle rhythmic trail. Avoid both empty slow-song sparseness and dense party-like spark bursts.";
   } else {
     particleInstruction = "Use a moderate amount of delicate floating particles that follow the shape rhythm.";
   }
@@ -1502,6 +1682,47 @@ muted palette,
 slow floating ribbons,
 quiet minimal composition,
 soft sleepy atmosphere.`);
+  } else if (isModerateRhythm) {
+    hardConstraints.push(`This sound sits on the slow/fast boundary.
+
+The image must not collapse into a cold slow-song palette.
+
+Use:
+medium saturation,
+a cool base with clear warm accents,
+visible but smooth rhythmic spacing,
+moderate expansion,
+some particles,
+balanced shape tension.
+
+Avoid:
+all-blue cold restraint,
+full hot-pink party saturation,
+almost-still sleepy motion,
+explosive fast-song bursts.`);
+  } else if (isSlowSmooth) {
+    hardConstraints.push(`This sound has low rhythm density and slow temporal movement.
+
+Rhythm must override loudness for the image:
+even if the sound energy is high, the visual tempo must stay slow.
+
+The image must use:
+low to medium saturation,
+cool or restrained colors,
+long smooth curves,
+broad slow waves,
+soft breathing motion,
+sparse particles,
+relaxed shape tension.
+
+Avoid:
+hot pink,
+magenta dominance,
+neon coral,
+fast repeated arcs,
+explosive outward bursts,
+dense spark particles,
+party-like energy.`);
   }
   if (isSharp) {
     hardConstraints.push(`This sound is sharp, bright and piercing.
@@ -1548,6 +1769,12 @@ Avoid aggressive expansion or sharp edges.`);
       spectralFlux,
       spectralFluxNorm,
       onsetRateNorm,
+      acousticRhythmScore,
+      semanticTempoScore,
+      rhythmInfluence,
+      displayMoodWords,
+      fastTempoMatches,
+      slowTempoMatches,
       warmth,
       emotionalEnergy,
       softness,
@@ -1565,13 +1792,14 @@ Avoid aggressive expansion or sharp edges.`);
       massInstruction,
       hardConstraints
     },
-    flags: { isFastEnergetic, isFastHot, isSharp, isSoftIntimate, isAiry, isQuietLowEnergy }
+    flags: { isFastEnergetic, isFastHot, isSemanticFast, isSharp, isSoftIntimate, isAiry, isQuietLowEnergy, isSlowRhythm, isModerateRhythm, isHighRhythm, isSlowSmooth }
   };
 }
 
 function buildAudioDrivenImagePrompt(audioJson = {}) {
   const { values, instructions, flags } = buildInstructionSetFromAudioJson(audioJson);
   const mood = values.moodKeywords.length ? values.moodKeywords.join(", ") : "none";
+  const displayMood = values.displayMoodWords.length ? values.displayMoodWords.join(", ") : "none";
   const extraConstraints = instructions.hardConstraints.length
     ? `\n\nHard audio-emotion constraints:\n\n${instructions.hardConstraints.join("\n\n")}`
     : "";
@@ -1621,6 +1849,9 @@ Mid presence: ${values.midPresence.toFixed(3)}
 Treble intensity: ${values.trebleIntensity.toFixed(3)}
 Rhythm density: ${values.rhythmDensity.toFixed(3)}
 Rhythm density normalized: ${values.rhythmDensityNorm.toFixed(3)}
+Acoustic rhythm score: ${values.acousticRhythmScore.toFixed(3)}
+Semantic tempo score from model words: ${values.semanticTempoScore.toFixed(3)}
+Rhythm influence used for visual tempo: ${values.rhythmInfluence.toFixed(3)}
 Dynamic contrast: ${values.dynamicContrast.toFixed(3)}
 Spectral flux: ${values.spectralFlux.toFixed(3)}
 Spectral flux normalized: ${values.spectralFluxNorm.toFixed(3)}
@@ -1632,6 +1863,7 @@ Softness: ${values.softness.toFixed(3)}
 Intimacy: ${values.intimacy.toFixed(3)}
 Density: ${values.density.toFixed(3)}
 Mood keywords: ${mood}
+Display mood words: ${displayMood}
 
 Visual translation:
 
@@ -1657,7 +1889,11 @@ Mass distribution:
 ${instructions.massInstruction}
 
 The final image must strongly match these audio-emotion parameters.
-If the sound is energetic, the form must feel energetic.
+Visual tempo combines acoustic rhythm density with model-detected movement words.
+Slow/fast boundary: below 0.22 is slow, 0.22-0.45 is boundary tempo, 0.45 and above is fast.
+If the sound is loud but both acoustic rhythm and model movement words are low, keep the image slow, restrained and smooth instead of energetic.
+If acoustic rhythm is low but model words indicate pulse, surge, throb, rhythmic charge or similar movement, use boundary or fast visual energy instead of cold slow-song restraint.
+If the sound is energetic because it is truly rhythmic, the form must feel energetic.
 If the sound is warm, the palette must be warm.
 If the sound is sharp, the edges must become sharper and more filament-like.
 If the sound is soft, the form must become rounded, translucent and silky.
@@ -1666,7 +1902,7 @@ If the sound is dense, the particles and layers must increase.
 Generate a new unique variation while preserving the same style identity.${extraConstraints}
 
 Runtime classification flags:
-fast_hot=${flags.isFastHot}, sharp=${flags.isSharp}, soft_intimate=${flags.isSoftIntimate}, airy=${flags.isAiry}, quiet_low_energy=${flags.isQuietLowEnergy}.`;
+fast_energetic=${flags.isFastEnergetic}, semantic_fast=${flags.isSemanticFast}, high_rhythm=${flags.isHighRhythm}, moderate_rhythm=${flags.isModerateRhythm}, slow_rhythm=${flags.isSlowRhythm}, slow_smooth=${flags.isSlowSmooth}, fast_hot=${flags.isFastHot}, sharp=${flags.isSharp}, soft_intimate=${flags.isSoftIntimate}, airy=${flags.isAiry}, quiet_low_energy=${flags.isQuietLowEnergy}.`;
 }
 
 function normalizeFullAnalysis(input = {}, localMetrics = {}, provider = "LOCAL") {
@@ -1959,15 +2195,29 @@ async function generateWithNanoBanana(prompt) {
   return imageUrl;
 }
 
-function saveGeneratedImageFromBase64(base64Data, mimeType = "image/png") {
+function saveGeneratedImageBuffer(buffer, mimeType = "image/png", prefix = "image") {
   if (!fs.existsSync(GENERATED_IMAGE_DIR)) {
     fs.mkdirSync(GENERATED_IMAGE_DIR, { recursive: true });
   }
   const ext = mimeType.includes("jpeg") || mimeType.includes("jpg") ? "jpg" : "png";
-  const filename = `${createRequestId("gemini-image")}.${ext}`;
+  const filename = `${createRequestId(prefix)}.${ext}`;
   const filePath = path.join(GENERATED_IMAGE_DIR, filename);
-  fs.writeFileSync(filePath, Buffer.from(base64Data, "base64"));
+  fs.writeFileSync(filePath, buffer);
   return `/generated-images/${filename}`;
+}
+
+function saveGeneratedImageFromBase64(base64Data, mimeType = "image/png", prefix = "gemini-image") {
+  return saveGeneratedImageBuffer(Buffer.from(base64Data, "base64"), mimeType, prefix);
+}
+
+async function saveGeneratedImageFromUrl(imageUrl, prefix = "remote-image") {
+  const response = await fetchWithTimeout(imageUrl, { method: "GET" }, 25000);
+  if (!response.ok) {
+    throw new Error(`Failed to download generated image: ${response.status}`);
+  }
+  const mimeType = response.headers.get("content-type") || "image/png";
+  const buffer = Buffer.from(await response.arrayBuffer());
+  return saveGeneratedImageBuffer(buffer, mimeType, prefix);
 }
 
 function extractGeminiImagePart(payload) {
@@ -2022,6 +2272,66 @@ async function generateWithGeminiImage(prompt) {
   }
 
   return saveGeneratedImageFromBase64(imagePart.data, imagePart.mimeType);
+}
+
+function extractQwenImageUrl(payload) {
+  const output = payload.output || payload;
+  const choices = output.choices || payload.choices || [];
+  for (const choice of choices) {
+    const content = choice.message?.content || choice.content || [];
+    if (Array.isArray(content)) {
+      for (const part of content) {
+        if (typeof part?.image === "string") return part.image;
+        if (typeof part?.url === "string") return part.url;
+      }
+    }
+  }
+  const results = output.results || payload.results || [];
+  const resultUrl = results[0]?.url || results[0]?.image;
+  if (typeof resultUrl === "string") return resultUrl;
+  throw new Error("Qwen Image response has no image URL");
+}
+
+async function generateWithQwenImage(prompt) {
+  const apiKey = getQwenImageApiKey();
+  if (!apiKey) {
+    throw new Error("QWEN_IMAGE_API_KEY / DASHSCOPE_API_KEY / QWEN_API_KEY is not configured on the server");
+  }
+
+  const immersivePrompt = buildImmersiveImagePrompt(prompt);
+  const response = await fetchWithTimeout(QWEN_IMAGE_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": `Bearer ${apiKey}`
+    },
+    body: JSON.stringify({
+      model: getQwenImageModel(),
+      input: {
+        messages: [{
+          role: "user",
+          content: [{ text: immersivePrompt }]
+        }]
+      },
+      parameters: {
+        size: process.env.QWEN_IMAGE_SIZE || "928*1664"
+      }
+    })
+  }, 60000);
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    throw new Error(`Qwen Image API error: ${errorText.replace(/\s+/g, " ").trim().substring(0, 500)}`);
+  }
+
+  const payload = await response.json();
+  const imageUrl = extractQwenImageUrl(payload);
+  try {
+    return await saveGeneratedImageFromUrl(imageUrl, "qwen-image");
+  } catch (err) {
+    console.warn("[QwenImage] Failed to persist returned image URL, using remote URL directly:", err.message);
+    return imageUrl;
+  }
 }
 
 async function generateWithWanx(prompt) {
@@ -2256,7 +2566,7 @@ async function handleAnalyzeAudio(req, res) {
     const parsed = AI_PROVIDER === "QWEN"
       ? await analyzeWithQwen(audio, mimeType, localMetrics)
       : await analyzeWithGemini(audio, mimeType, localMetrics);
-    console.log(`[EchoVibe API][SoundModel][END] ${requestId} provider=${AI_PROVIDER} state=${parsed.state_code}`);
+    console.log(`[EchoVibe API][SoundModel][END] ${requestId} provider=${AI_PROVIDER} state=${parsed.state_code} display_mood_words=${JSON.stringify(parsed.emotional_profile?.display_mood_words || [])}`);
     sendJson(res, 200, { ...parsed, _provider: AI_PROVIDER, _request_id: requestId });
   } catch (err) {
     console.error(`[EchoVibe API][SoundModel][FALLBACK] ${requestId} provider=${AI_PROVIDER} reason=${err.message}`);
@@ -2358,6 +2668,11 @@ const server = http.createServer((req, res) => {
 
   if (req.method === "GET" && parsedUrl.pathname === "/api/runtime-config") {
     handleRuntimeConfig(req, res);
+    return;
+  }
+
+  if (req.method === "POST" && parsedUrl.pathname === "/api/image-provider") {
+    handleSetImageProvider(req, res);
     return;
   }
 

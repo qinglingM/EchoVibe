@@ -32,7 +32,8 @@ class GeminiEngine {
 4. 只有在明确听到具有情绪价值或可感知变化的声音（音乐、自然声景、人群活动、清晰人声、讲话、拍手、持续物体声等）时，才返回 AMBIENT。
 5. 只有在明确听到危险信号（警笛、尖叫、爆炸、地震警报等）时，才返回 ALERT。amplitude 必须为 255，interval_ms 必须小于 200。
 6. vibe_prompt 必须是纯英文，用于生成视觉艺术图像，要有画面感和情绪感。IDLE 状态下 vibe_prompt 应为 "null"。
-7. emotional_profile.mood_keywords、journal.title、journal.description 必须来自当前这段音频的真实检测结果，不要复用 Calm Room、Living Sound Color、calm、soft 这类固定占位词。
+7. emotional_profile.mood_keywords、emotional_profile.display_mood_words、journal.title、journal.description 必须来自当前这段音频的真实检测结果，不要复用 Calm Room、Living Sound Color、calm、soft 这类固定占位词。
+8. display_mood_words 是前台唯一展示的情绪词，必须由你聆听音频后生成。它不是坐标标签，也不能从固定词表里选。输出 2-3 个短英文感官词，描述声音的质地、运动、距离、压力或氛围。禁止使用 calm、soft、cool、warm、sparse、dense、ambient、energetic、lively、sharp、loud、close、crowded、urgent 这类通用轴标签。
 
 # Output Schema
 {
@@ -114,7 +115,8 @@ class GeminiEngine {
     "softness": <0.0-1.0>,
     "intimacy": <0.0-1.0>,
     "density": <0.0-1.0>,
-    "mood_keywords": ["<word>", "<word>"]
+    "mood_keywords": ["<machine-axis-word>", "<machine-axis-word>"],
+    "display_mood_words": ["<sensory-ui-word>", "<sensory-ui-word>"]
   },
   "journal": {
     "should_record": <true|false>,

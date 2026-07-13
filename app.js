@@ -170,18 +170,19 @@ function getVisualCaptionData(data = {}) {
   let description = String(rawDescription || "").replace(/\s+/g, " ").trim();
   const badTitle = /^(calm room|quiet room|idle|live vibe|living sound color|null)$/i;
   const badDescription = /^(create a single|create an abstract|abstract emotional visualization|null)/i;
-  const badKeyword = /^(null|idle|ambient|calm room|quiet room|live vibe|living sound color)$/i;
-  const keywords = Array.isArray(data.emotional_profile?.mood_keywords)
-    ? data.emotional_profile.mood_keywords
+  const badKeyword = /^(null|idle|ambient|calm room|quiet room|live vibe|living sound color|calm|soft|cool|warm|sparse|dense|energetic|lively|sharp|loud|close|crowded|urgent|quiet|slow|fast|neutral|fluid)$/i;
+  const displayWords = Array.isArray(data.emotional_profile?.display_mood_words)
+    ? data.emotional_profile.display_mood_words
         .map((word) => String(word || "").replace(/\s+/g, " ").trim())
         .filter((word) => word && !badKeyword.test(word))
-        .slice(0, 4)
+        .slice(0, 3)
     : [];
+  const keywords = displayWords;
 
   if (modelMood && !badKeyword.test(modelMood) && !keywords.some((word) => word.toLowerCase() === modelMood.toLowerCase())) {
     keywords.unshift(modelMood);
   }
-  const visibleKeywords = keywords.slice(0, 4);
+  const visibleKeywords = keywords.slice(0, 3);
 
   if (!title || badTitle.test(title)) {
     title = visibleKeywords.length ? visibleKeywords.slice(0, 2).join(" & ") : soundLabel;
@@ -515,12 +516,33 @@ class EchoVibeStateMachine {
         geminiModel: config.gemini_model,
         imageProvider: config.image_provider,
         imageModel: config.image_model,
+        imageProviderMode: config.image_provider_mode,
         semanticMinIntervalMs: config.semantic_min_interval_ms,
         semanticSignificantDelta: config.semantic_significant_delta
       });
+      return config;
     } catch (err) {
       console.warn("[Runtime] 配置读取失败:", err.message);
+      return null;
     }
+  }
+
+  async setImageProvider(provider) {
+    const response = await fetch("/api/image-provider", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ provider })
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(payload.error || payload.message || `Provider switch failed: ${response.status}`);
+    }
+    window.echoVibeRuntimeConfig = {
+      ...(window.echoVibeRuntimeConfig || {}),
+      ...payload
+    };
+    console.info("[EchoVibe Test][ImageProvider]", payload);
+    return payload;
   }
 
   // Handle State Transitions
@@ -758,9 +780,9 @@ class EchoVibeStateMachine {
       this.alertCard.classList.remove("active");
     } else if (stateName === "ALERT") {
       if (!hasPersistentVisual) {
-        this.soundSentiment.innerText = "紧急警报";
+        this.soundSentiment.innerText = "";
         this.soundDescription.innerText = promptPreview || "危险声音已检测！";
-        document.getElementById("alertTitle").innerText = "紧急警报";
+        document.getElementById("alertTitle").innerText = "";
         document.getElementById("alertSubtitle").innerText = promptPreview || "检测到危险声音，请立即采取行动！";
         this.alertCard.classList.add("active");
       }
@@ -843,33 +865,22 @@ class EchoVibeStateMachine {
           lensContentEl.style.opacity = hasExistingVisual ? "0.96" : "0";
         }
 
-        // Dispose previous renderer if any
-        if (this.homeGrowthRenderer) {
-          if (this.immersiveVisualImage?.getAttribute("src")) {
-            this.immersiveVisualImage.classList.add("is-visible");
-          }
-          this.homeGrowthRenderer.dispose();
-          this.homeGrowthRenderer = null;
-          // Clear the previous transparent Three.js layer
-          const oldCanvas = this.immersiveVisual?.querySelector(".growth-canvas");
-          if (oldCanvas) oldCanvas.remove();
-        }
-
         if (typeof GrowthRenderer !== "undefined") {
-          this.homeGrowthRenderer = new GrowthRenderer(this.immersiveVisual);
+          const canTransitionInPlace = Boolean(
+            this.homeGrowthRenderer &&
+            !this.homeGrowthRenderer.disposed &&
+            this.homeGrowthRenderer.imageTexture &&
+            typeof this.homeGrowthRenderer.transitionToImage === "function"
+          );
+          if (!canTransitionInPlace) {
+            if (this.homeGrowthRenderer) this.homeGrowthRenderer.dispose();
+            this.homeGrowthRenderer = new GrowthRenderer(this.immersiveVisual);
+          }
           this.homeGrowthRenderer.setColors(apiData.visual_profile);
           this.homeGrowthRenderer.setAudioState(apiData);
 
           try {
-            await this.homeGrowthRenderer.loadImage(imageUrl);
-            this._activeVisualPrompt = prompt;
-            this.setFullScreenVisualMode(true);
-            if (this.immersiveVisualImage && !hasExistingVisual) {
-              this.immersiveVisualImage.classList.remove("is-visible");
-              this.immersiveVisualImage.src = imageUrl;
-            }
-            const growthPromise = this.homeGrowthRenderer.startGrowth(3600);
-            window.setTimeout(() => {
+            const showPairedCaption = () => {
               if (this._activeVisualPrompt !== prompt) return;
               const hasCaption = this.renderSoundCaption(apiData);
               if (lensContentEl && hasCaption) {
@@ -879,8 +890,28 @@ class EchoVibeStateMachine {
                   lensContentEl.style.opacity = "0.96";
                 });
               }
-            }, 450);
-            await growthPromise;
+            };
+
+            let visualArrivalPromise;
+            if (canTransitionInPlace) {
+              visualArrivalPromise = this.homeGrowthRenderer.transitionToImage(imageUrl, 3200, () => {
+                this._activeVisualPrompt = prompt;
+                this.setFullScreenVisualMode(true);
+                showPairedCaption();
+              });
+            } else {
+              await this.homeGrowthRenderer.loadImage(imageUrl);
+              this._activeVisualPrompt = prompt;
+              this.setFullScreenVisualMode(true);
+              if (this.immersiveVisualImage && !hasExistingVisual) {
+                this.immersiveVisualImage.classList.remove("is-visible");
+                this.immersiveVisualImage.src = imageUrl;
+              }
+              visualArrivalPromise = this.homeGrowthRenderer.startGrowth(3600);
+              window.setTimeout(showPairedCaption, 450);
+            }
+
+            await visualArrivalPromise;
             if (this.immersiveVisualImage) {
               this.immersiveVisualImage.src = imageUrl;
               this.immersiveVisualImage.classList.remove("is-visible");
@@ -1078,10 +1109,10 @@ class EchoVibeStateMachine {
     const tintAlpha = (0.05 + Math.abs(warmth - 0.5) * 0.3).toFixed(3);
     style.setProperty("--emo-tint-soft", `rgba(${r}, ${g}, ${b}, ${tintAlpha})`);
 
-    // mood_keywords → 情绪天气词条
-    if (Array.isArray(profile.mood_keywords) && profile.mood_keywords.length) {
-      this.currentMoodKeywords = profile.mood_keywords;
-      this.renderMoodChips(profile.mood_keywords);
+    // display_mood_words → 模型为前台生成的情绪词。不要用机器坐标标签兜底。
+    if (Array.isArray(profile.display_mood_words) && profile.display_mood_words.length) {
+      this.currentMoodKeywords = profile.display_mood_words;
+      this.renderMoodChips(profile.display_mood_words);
     } else {
       this.currentMoodKeywords = [];
       this.renderMoodChips([]);
@@ -1190,6 +1221,8 @@ class EchoVibeStateMachine {
     this.monLatency.innerText = shouldRequestSemantic ? `⏳ ${this.aiProvider} 请求中...` : "本地特征";
     this.monLatency.style.color = shouldRequestSemantic ? "var(--text-secondary)" : "#10b981";
     if (shouldRequestSemantic) {
+      this.lastSemanticRequestAt = performance.now();
+      this.lastSemanticMetrics = { ...localMetrics };
       console.info("[EchoVibe Test][SoundModel][QUEUE]", {
         provider: this.aiProvider,
         reason: "semantic-analysis",
@@ -1221,11 +1254,6 @@ class EchoVibeStateMachine {
           window.onGeminiQuotaExceeded(false);
         }
         this.monLatency.style.color = this.gemini.lastLatencyMs > 3000 ? "#ff4d4d" : "var(--accent-cyan)";
-      }
-
-      if (shouldRequestSemantic) {
-        this.lastSemanticRequestAt = performance.now();
-        this.lastSemanticMetrics = { ...localMetrics };
       }
 
       // 用 Gemini 返回的真实 JSON 驱动 UI
@@ -2148,6 +2176,12 @@ document.addEventListener("DOMContentLoaded", () => {
   const vState = new EchoVibeStateMachine();
   window.vState = vState; // expose to window for testing
   vState.init();
+  window.EchoVibeImageProvider = {
+    useQwen: () => vState.setImageProvider("qwen"),
+    useGemini: () => vState.setImageProvider("gemini"),
+    useAuto: () => vState.setImageProvider("auto"),
+    current: () => fetch("/api/runtime-config").then((res) => res.json())
+  };
   const journal = new EchoVibeJournal(vState.storage);
   window.journal = journal;
   journal.init();

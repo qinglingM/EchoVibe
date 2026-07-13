@@ -17,7 +17,7 @@ Uses Alibaba Cloud Model Studio / DashScope audio understanding. Keep the browse
 ```env
 AI_PROVIDER=QWEN
 DASHSCOPE_API_KEY=sk-...
-QWEN_MODEL=qwen-audio-turbo-latest
+QWEN_MODEL=qwen3.5-omni-plus-2026-03-15
 QWEN_ENDPOINT=https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation
 ```
 
